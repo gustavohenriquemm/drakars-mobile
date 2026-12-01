@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#0E1013" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Drakars" />
+<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<link rel="apple-touch-icon" href="./icon.svg" />
+<title>Assistente Drakars — Casinha</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0E1013;
+    --card:#16191F;
+    --card2:#1D2129;
+    --line:rgba(255,255,255,.09);
+    --green:#7EE823;
+    --amber:#FBBF24;
+    --muted:rgba(255,255,255,.62);
+  }
+  html,body{background:var(--bg);color:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+  body{padding:max(12px,env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
+
+  /* Top Bar */
+  .top-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15.5px}
+  .brand img{width:24px;height:24px;border-radius:7px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .dot.off{background:#F59E0B;box-shadow:0 0 8px #F59E0B}
+  .top-actions{display:flex;align-items:center;gap:6px}
+  .pill-btn{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+  .pet-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+  .pet-tab{border:none;background:transparent;color:var(--muted);padding:8px 10px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s}
+  .pet-tab.active{background:linear-gradient(135deg,#25351A,#1C2716);color:#A8F85B;border:1px solid rgba(126,232,35,.28)}
+
+  /* Casinha Stage */
+  .casinha-card{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 42px rgba(0,0,0,.48);margin-bottom:12px}
+  .casinha-stage{position:relative;height:252px;overflow:hidden;transition:background .4s ease}
+  .casinha-stage.period-morning{background:linear-gradient(180deg,#1B1E2C 0%,#262133 66%,#2D1E17 66%,#221711 100%)}
+  .casinha-stage.period-afternoon{background:linear-gradient(180deg,#161B2A 0%,#21283B 66%,#2B1D16 66%,#201510 100%)}
+  .casinha-stage.period-evening{background:linear-gradient(180deg,#151324 0%,#221B33 66%,#2A1B14 66%,#1F140E 100%)}
+  .casinha-stage.period-night{background:linear-gradient(180deg,#0B0E18 0%,#151829 66%,#201612 66%,#17100D 100%)}
+
+  .roof-eaves{position:absolute;top:0;left:0;right:0;height:20px;background:linear-gradient(180deg,#090B10,#151822);border-bottom:2.5px solid #D97706;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:10px;font-weight:800;color:#FDE68A;letter-spacing:.04em}
+  .room-window{position:absolute;top:34px;left:18px;width:88px;height:78px;border-radius:12px;border:3.5px solid #3D2F26;overflow:hidden;z-index:2;box-shadow:inset 0 0 14px rgba(0,0,0,.35)}
+  .period-morning .room-window{background:linear-gradient(180deg,#FB923C,#FEF08A)}
+  .period-afternoon .room-window{background:linear-gradient(180deg,#0284C7,#BAE6FD)}
+  .period-evening .room-window{background:linear-gradient(180deg,#312E81,#FB7185)}
+  .period-night .room-window{background:linear-gradient(180deg,#060913,#1E1B4B)}
+  .win-cross-v{position:absolute;top:0;bottom:0;left:50%;width:3px;transform:translateX(-50%);background:#3D2F26}
+  .win-cross-h{position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);background:#3D2F26}
+  .celestial{position:absolute;top:12px;right:12px;width:16px;height:16px;border-radius:50%;background:#FEF08A;box-shadow:0 0 12px rgba(254,240,138,.8)}
+  .period-night .celestial,.period-evening .celestial{background:#FEF9C3;box-shadow:-4px 0 0 0 #FEF9C3}
+  .star-dot{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.85;display:none}
+  .period-night .star-dot,.period-evening .star-dot{display:block;animation:twinkle 2.4s ease-in-out infinite}
+  .s1{top:14px;left:16px}.s2{top:26px;left:34px;animation-delay:.7s}.s3{top:52px;left:20px;animation-delay:1.4s}
+
+  .shelf{position:absolute;top:56px;right:20px;width:78px;height:7px;border-radius:4px;background:#4A3424;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+  .shelf-book1{position:absolute;bottom:7px;left:10px;width:10px;height:20px;border-radius:2px;background:#BE123C}
+  .shelf-book2{position:absolute;bottom:7px;left:22px;width:9px;height:16px;border-radius:2px;background:#0EA5E9}
+  .shelf-plant{position:absolute;bottom:7px;right:12px;width:14px;height:11px;border-radius:3px;background:#D97706}
+  .shelf-plant::before{content:"";position:absolute;bottom:10px;left:0;width:14px;height:12px;border-radius:50%;background:#22C55E}
+
+  .pendant-cord{position:absolute;top:20px;left:50%;width:2px;height:20px;background:#0B0D12;transform:translateX(-50%);z-index:2}
+  .pendant-shade{position:absolute;top:38px;left:50%;width:32px;height:13px;background:#F59E0B;clip-path:polygon(20% 0%,80% 0%,100% 100%,0% 100%);transform:translateX(-50%);z-index:3}
+  .lamp-cone{position:absolute;top:48px;left:50%;width:210px;height:160px;transform:translateX(-50%);background:radial-gradient(ellipse at top,rgba(253,224,71,.22) 0%,transparent 72%);pointer-events:none;z-index:1}
+
+  .floor-trim{position:absolute;left:0;right:0;top:65.5%;height:5px;background:#3E2A1F;z-index:1}
+  .casinha-rug{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:180px;height:36px;border-radius:50%;background:#881337;border:2.5px solid #D97706;z-index:2;box-shadow:0 8px 18px rgba(0,0,0,.45)}
+  .companion-shadow{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:92px;height:16px;border-radius:50%;background:rgba(0,0,0,.48);filter:blur(2px);z-index:3}
+
+  /* Speech Bubble */
+  .speech-bubble{position:absolute;top:52px;left:50%;transform:translateX(-50%);max-width:86%;background:rgba(14,16,22,.92);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:7px 12px;font-size:12px;font-weight:600;color:#F8FAFC;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4);z-index:6;backdrop-filter:blur(8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Animated Companion Sprite */
+  .companion-btn{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:148px;height:148px;border:none;background:transparent;padding:0;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center}
+  .companion-img{width:142px;height:142px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));animation:idleFloat 3.2s ease-in-out infinite;user-select:none;-webkit-user-drag:none}
+  .companion-img.is-sleeping{animation:sleepBreathe 3.8s ease-in-out infinite}
+  .companion-img.is-startled{animation:startledJump .45s cubic-bezier(.22,1,.36,1)}
+  .zzz-float{position:absolute;top:8px;right:8px;font-size:14px;font-weight:800;color:#E0E7FF;display:none;animation:zzzUp 2.2s ease-in-out infinite}
+  .zzz-float.show{display:block}
+  .sparkle-burst{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-size:16px;opacity:0;pointer-events:none;z-index:7}
+  .sparkle-burst.pop{animation:sparkPop .55s ease-out}
+
+  /* Mood Controls */
+  .pose-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:9px 10px;background:#13161C;border-top:1px solid var(--line)}
+  .pose-btn{background:var(--card2);border:1px solid var(--line);color:rgba(255,255,255,.82);border-radius:10px;padding:7px 4px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .pose-btn.active{background:rgba(126,232,35,.15);border-color:rgba(126,232,35,.45);color:#A8F85B}
+
+  /* Command & Quick Actions */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px}
+  .card-title{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .form-row{display:flex;gap:7px}
+  .inp{flex:1;min-width:0;background:#101217;border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:10px 12px;color:#fff;font-size:13px;outline:none}
+  .inp:focus{border-color:var(--green)}
+  .btn-go{background:var(--green);color:#0E1013;border:none;border-radius:12px;padding:0 15px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+
+  .shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .sc-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:#fff;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;transition:transform .14s,border-color .14s}
+  .sc-card:active{transform:scale(.98)}
+  .sc-card--highlight{background:linear-gradient(135deg,#1D2818,#161E14);border-color:rgba(126,232,35,.35)}
+  .sc-ico{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .sc-card--highlight .sc-ico{background:rgba(126,232,35,.2)}
+  .sc-lbl{font-size:12.5px;font-weight:700;line-height:1.2}
+  .sc-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+
+  .task-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--card2);margin-bottom:6px}
+  .task-row:last-child{margin-bottom:0}
+  .chk{width:21px;height:21px;border-radius:7px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#0E1013;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+  .chk.done{background:var(--green);border-color:var(--green)}
+  .t-txt{font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Modal Scriptable iPhone */
+  .modal-bg{position:fixed;inset:0;z-index:50;background:rgba(6,8,12,.84);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;padding:12px}
+  .modal-bg.open{display:flex}
+  .modal{width:100%;max-width:460px;max-height:90vh;overflow-y:auto;background:#161922;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .modal-hdr h2{font-size:16px;font-weight:800}
+  .close-btn{width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:16px;cursor:pointer}
+  .step-box{background:#1D222D;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.5;color:#E2E8F0}
+  .step-box b{color:#A8F85B}
+  .opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#11141B;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px}
+  .btn-copy{width:100%;padding:13px;border:none;border-radius:14px;background:var(--green);color:#0E1013;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:8px}
+  .code-box{width:100%;height:140px;background:#0B0D12;color:#93C5FD;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:ui-monospace,monospace;font-size:11px;display:none}
+  .code-box.show{display:block;margin-top:8px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(18px);opacity:0;background:#111827;border:1px solid rgba(126,232,35,.45);color:#fff;padding:9px 15px;border-radius:99px;font-size:12px;font-weight:700;z-index:60;transition:all .22s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @keyframes idleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes sleepBreathe{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.03) translateY(-2px)}}
+  @keyframes startledJump{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-22px) scale(1.08)}100%{transform:translateY(0) scale(1)}}
+  @keyframes twinkle{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}}
+  @keyframes zzzUp{0%{opacity:0;transform:translateY(6px)}50%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+  @keyframes sparkPop{0%{opacity:1;transform:translateX(-50%) scale(.7)}100%{opacity:0;transform:translateX(-50%) translateY(-22px) scale(1.25)}}
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="brand">
+      <img src="./icon.svg" alt="Drakars" />
+      <span>Assistente</span>
+      <span class="dot off" id="pcDot"></span>
+    </div>
+    <div class="top-actions">
+      <button class="pill-btn" onclick="sync()" title="Sincronizar">↻</button>
+      <a class="pill-btn" id="hubTopLink" href="./index.html">← Hub</a>
+    </div>
+  </div>
+
+  <div class="pet-switch" role="tablist" aria-label="Escolher mascote">
+    <button class="pet-tab active" id="tab-dany" onclick="selectPet('dany')">🐉 Daenerys</button>
+    <button class="pet-tab" id="tab-hat" onclick="selectPet('hat')">🧙‍♂️ Chapéu Seletor</button>
+  </div>
+
+  <!-- Casinha Interativa -->
+  <section class="casinha-card" aria-label="Casinha do assistente">
+    <div class="casinha-stage period-afternoon" id="casinhaStage">
+      <div class="roof-eaves">
+        <span id="casinhaTitle">🏠 Casinha da Dany</span>
+        <span id="casinhaPeriod">Tarde</span>
+      </div>
+
+      <div class="room-window" aria-hidden="true">
+        <div class="celestial"></div>
+        <span class="star-dot s1"></span>
+        <span class="star-dot s2"></span>
+        <span class="star-dot s3"></span>
+        <div class="win-cross-v"></div>
+        <div class="win-cross-h"></div>
+      </div>
+
+      <div class="shelf" aria-hidden="true">
+        <div class="shelf-book1"></div>
+        <div class="shelf-book2"></div>
+        <div class="shelf-plant"></div>
+      </div>
+
+      <div class="pendant-cord" aria-hidden="true"></div>
+      <div class="pendant-shade" aria-hidden="true"></div>
+      <div class="lamp-cone" aria-hidden="true"></div>
+      <div class="floor-trim" aria-hidden="true"></div>
+      <div class="casinha-rug" aria-hidden="true"></div>
+      <div class="companion-shadow" aria-hidden="true"></div>
+
+      <div class="speech-bubble" id="speechBubble">Tocando na casinha...</div>
+      <div class="sparkle-burst" id="sparkleBurst">✨</div>
+
+      <button class="companion-btn" id="companionBtn" onclick="pokeCompanion()" aria-label="Tocar no mascote">
+        <span class="zzz-float" id="zzzFloat">z Z</span>
+        <img class="companion-img" id="companionImg" src="./assets/companions/dany-dragon.png" alt="Mascote Drakars" />
+      </button>
+    </div>
+
+    <div class="pose-bar" id="poseBar">
+      <button class="pose-btn" data-pose="auto" onclick="setPose('auto')">⚡ Auto</button>
+      <button class="pose-btn" data-pose="coffee" onclick="setPose('coffee')">☕ Café</button>
+      <button class="pose-btn" data-pose="dragon" onclick="setPose('dragon')">🔥 Ação</button>
+      <button class="pose-btn" data-pose="sleep" onclick="setPose('sleep')">😴 Dormir</button>
+    </div>
+  </section>
+
+  <!-- Falar com o Drakars -->
+  <div class="card">
+    <div class="card-title">
+      <span>Falar com o Drakars</span>
+      <span id="lvlBadge" style="color:#9AF549">Nv 1</span>
+    </div>
+    <form class="form-row" onsubmit="sendCmd(event)">
+      <input class="inp" id="cmdInp" placeholder="Ex: criar tarefa revisar obra..." />
+      <button class="btn-go" type="submit">Enviar</button>
+    </form>
+  </div>
+
+  <!-- Atalhos rapidos -->
+  <div class="shortcuts">
+    <button type="button" class="sc-card sc-card--highlight" onclick="openWidgetModal()">
+      <span class="sc-ico">🏠</span>
+      <div>
+        <div class="sc-lbl">Casinha no iPhone</div>
+        <div class="sc-sub">Colocar Widget na Tela</div>
+      </div>
+    </button>
+
+    <a class="sc-card" id="linkHub" href="./index.html">
+      <span class="sc-ico">📋</span>
+      <div>
+        <div class="sc-lbl">Hub Completo</div>
+        <div class="sc-sub">CDHU, Home e Dev</div>
+      </div>
+    </a>
+
+    <a class="sc-card" id="linkGasto" href="./gasto.html">
+      <span class="sc-ico">💸</span>
+      <div>
+        <div class="sc-lbl">Lançar Gasto</div>
+        <div class="sc-sub">Nós no Azul</div>
+      </div>
+    </a>
+
+    <a class="sc-card" id="linkFinance" href="./financeiro.html">
+      <span class="sc-ico">📊</span>
+      <div>
+        <div class="sc-lbl">Espelho Azul</div>
+        <div class="sc-sub">Saldo e Cartões</div>
+      </div>
+    </a>
+  </div>
+
+  <!-- Tarefas rapidas -->
+  <div class="card">
+    <div class="card-title">
+      <span>Tarefas Pendentes</span>
+      <span id="pendCount">0</span>
+    </div>
+    <form class="form-row" onsubmit="addQuickTask(event)" style="margin-bottom:9px">
+      <select class="inp" id="taskWs" style="flex:0 0 88px;padding:10px 8px">
+        <option value="work">CDHU</option>
+        <option value="home">Casa</option>
+        <option value="dev">Dev</option>
+      </select>
+      <input class="inp" id="quickTaskInp" placeholder="Nova tarefa rápida..." />
+      <button class="btn-go" type="submit">+</button>
+    </form>
+    <div id="tasksBox">
+      <div style="font-size:12px;color:var(--muted)">Conecte via QR Code para sincronizar suas tarefas.</div>
+    </div>
+  </div>
+
+  <!-- Modal Instalar Widget Casinha -->
+  <div class="modal-bg" id="widgetModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
+      <div class="modal-hdr">
+        <h2 id="wmTitle">🏠 Colocar a Casinha no iPhone</h2>
+        <button class="close-btn" onclick="closeWidgetModal()" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="step-box">
+        <b>1.</b> Baixe o app gratuito <b>Scriptable</b> na App Store.<br />
+        <b>2.</b> Toque no botão verde abaixo para copiar o script pronto e cole em um novo script chamado <b>Casinha Drakars</b>.<br />
+        <b>3.</b> Segure na Tela Inicial do iPhone → <b>+</b> → escolha <b>Scriptable</b> (Pequeno ou Médio) → toque no widget e selecione <b>Casinha Drakars</b>. Ao tocar no widget, ele abre direto aqui!
+      </div>
+
+      <div class="opt-row">
+        <span>Mascote do Widget:</span>
+        <select id="wmPet" class="inp" style="flex:0 0 155px;padding:7px 10px">
+          <option value="dany">🐉 Daenerys</option>
+          <option value="hat">🧙‍♂️ Chapéu Seletor</option>
+        </select>
+      </div>
+
+      <label class="opt-row" style="cursor:pointer">
+        <span>Incluir minhas tarefas da nuvem no widget</span>
+        <input type="checkbox" id="wmIncludeCreds" checked />
+      </label>
+
+      <button class="btn-copy" onclick="copyWidgetScript()">📋 Copiar Script Pronto da Casinha</button>
+      <button class="pill-btn" style="width:100%;justify-content:center;padding:9px" onclick="toggleManualCode()">Mostrar / Selecionar código manualmente</button>
+      <textarea class="code-box" id="manualCodeBox" readonly></textarea>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const CFG_KEY="drakars_cloud_cfg", COOKIE_CFG_KEY="drakars_cloud_cfg_v1", IDB_NAME="drakars_persist_db", CACHE_CFG_NAME="drakars-persist-cfg-v1";
+const DATA_KEY="drakars_cloud_data", PET_KEY="drakars_mob_pet";
+
+let cfg=null, data=null, pet="dany", pose="auto", startledTimer=null, customBubble=null;
+
+function getParam(k){ return new URLSearchParams(location.search).get(k); }
+pet = (getParam("pet") === "hat" || localStorage.getItem(PET_KEY) === "hat") ? "hat" : "dany";
+if (getParam("pet")) localStorage.setItem(PET_KEY, pet);
+
+function saveCookieCfg(next){
+  try{ document.cookie=COOKIE_CFG_KEY+"="+encodeURIComponent(JSON.stringify(next))+"; max-age=31536000; path=/; SameSite=Lax"; }catch{}
+}
+function readCookieCfg(){
+  try{
+    const m=document.cookie.match(new RegExp("(?:^|; )"+COOKIE_CFG_KEY+"=([^;]*)"));
+    if(m && m[1]){
+      const p=JSON.parse(decodeURIComponent(m[1]));
+      if(p && p.gistId && p.token) return p;
+    }
+  }catch{}
+  return null;
+}
+function persistAllStores(next){
+  if(!next || !next.gistId || !next.token) return;
+  try{ localStorage.setItem(CFG_KEY, JSON.stringify(next)); }catch{}
+  saveCookieCfg(next);
+  try{
+    if(window.indexedDB){
+      const req=indexedDB.open(IDB_NAME,1);
+      req.onupgradeneeded=()=>{ if(!req.result.objectStoreNames.contains("cfg")) req.result.createObjectStore("cfg"); };
+      req.onsuccess=()=>{ try{ req.result.transaction("cfg","readwrite").objectStore("cfg").put(next,"creds"); }catch{} };
+    }
+  }catch{}
+  try{
+    if("caches" in window){
+      caches.open(CACHE_CFG_NAME).then(c=>c.put("/__drakars_cfg", new Response(JSON.stringify(next)))).catch(()=>{});
+    }
+  }catch{}
+}
+function ensureHashHasCreds(next){
+  if(!next || !next.gistId || !next.token) return;
+  if(!location.hash.includes("gist=")){
+    try{ history.replaceState(null,"",location.pathname+location.search+"#gist="+encodeURIComponent(next.gistId)+"&token="+encodeURIComponent(next.token)); }catch{}
+  }
+  const hash="#gist="+encodeURIComponent(next.gistId)+"&token="+encodeURIComponent(next.token);
+  ["hubTopLink","linkHub","linkGasto","linkFinance"].forEach(id=>{
+    const a=document.getElementById(id);
+    if(a) a.setAttribute("href", a.getAttribute("href").split("#")[0]+hash);
+  });
+}
+function readConfig(){
+  const rawHash=location.hash && location.hash.length>1 ? location.hash.slice(1) : "";
+  const rawSearch=location.search && location.search.length>1 ? location.search.slice(1) : "";
+  for(const src of [rawHash, rawSearch]){
+    if(!src) continue;
+    const p=new URLSearchParams(src);
+    const gistId=(p.get("gist")||"").trim(), token=(p.get("token")||"").trim();
+    if(gistId && token){
+      const next={gistId,token};
+      persistAllStores(next);
+      ensureHashHasCreds(next);
+      return next;
+    }
+  }
+  let saved=null;
+  try{
+    const ls=JSON.parse(localStorage.getItem(CFG_KEY)||"null");
+    if(ls && ls.gistId && ls.token) saved=ls;
+  }catch{}
+  if(!saved) saved=readCookieCfg();
+  if(saved){
+    persistAllStores(saved);
+    ensureHashHasCreds(saved);
+    return saved;
+  }
+  return null;
+}
+async function restoreAsyncConfig(){
+  let found=null;
+  try{
+    if(window.indexedDB){
+      found=await new Promise(resolve=>{
+        const req=indexedDB.open(IDB_NAME,1);
+        req.onupgradeneeded=()=>{ if(!req.result.objectStoreNames.contains("cfg")) req.result.createObjectStore("cfg"); };
+        req.onerror=()=>resolve(null);
+        req.onsuccess=()=>{
+          try{
+            const g=req.result.transaction("cfg","readonly").objectStore("cfg").get("creds");
+            g.onsuccess=()=>resolve(g.result && g.result.gistId && g.result.token ? g.result : null);
+            g.onerror=()=>resolve(null);
+          }catch{ resolve(null); }
+        };
+      });
+    }
+  }catch{}
+  if(!found && "caches" in window){
+    try{
+      const c=await caches.open(CACHE_CFG_NAME);
+      const r=await c.match("/__drakars_cfg");
+      if(r){
+        const p=await r.json();
+        if(p && p.gistId && p.token) found=p;
+      }
+    }catch{}
+  }
+  if(found){
+    cfg=found;
+    persistAllStores(found);
+    ensureHashHasCreds(found);
+    await sync();
+  }
+}
+
+async function fetchGist(){
+  if(!cfg) return null;
+  const r=await fetch("https://api.github.com/gists/"+cfg.gistId,{cache:"no-store",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+cfg.token}});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const g=await r.json();
+  const txt=g.files && g.files["drakars-sync.json"] && g.files["drakars-sync.json"].content;
+  return txt ? JSON.parse(txt) : null;
+}
+async function patchGist(nextData){
+  const r=await fetch("https://api.github.com/gists/"+cfg.gistId,{
+    method:"PATCH",
+    headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+cfg.token,"Content-Type":"application/json"},
+    body:JSON.stringify({files:{"drakars-sync.json":{content:JSON.stringify(nextData,null,2)}}})
+  });
+  if(!r.ok) throw new Error("HTTP "+r.status);
+}
+async function sync(){
+  if(!cfg){ renderAll(); return; }
+  try{
+    const remote=await fetchGist();
+    if(remote){ data=remote; try{ localStorage.setItem(DATA_KEY, JSON.stringify(data)); }catch{} }
+  }catch{}
+  renderAll();
+}
+async function pushOp(type, payload, mutateLocal){
+  if(!cfg || !data){ showToast("Conecte via Hub primeiro (QR Code)"); return; }
+  const fresh=(await fetchGist().catch(()=>null)) || data;
+  mutateLocal(fresh);
+  fresh.pendingMobileOps=Array.isArray(fresh.pendingMobileOps)?fresh.pendingMobileOps:[];
+  fresh.pendingMobileOps.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,7),type,payload,createdAt:Date.now()});
+  fresh.updatedAt=Date.now();
+  data=fresh; try{ localStorage.setItem(DATA_KEY, JSON.stringify(data)); }catch{}
+  renderAll();
+  try{ await patchGist(fresh); }catch{ showToast("Salvo localmente; aguardando rede."); }
+}
+
+function getPeriodInfo(){
+  const h=new Date().getHours();
+  if(h>=6 && h<12) return {cls:"period-morning",label:"Manhã",pose:"coffee"};
+  if(h>=12 && h<18) return {cls:"period-afternoon",label:"Tarde",pose:"dragon"};
+  if(h>=18 && h<22) return {cls:"period-evening",label:"Noite",pose:"walk"};
+  return {cls:"period-night",label:"Madrugada",pose:"sleep"};
+}
+
+function selectPet(next){
+  pet=next;
+  localStorage.setItem(PET_KEY, pet);
+  customBubble = pet==="hat" ? "Hmm... deixa eu pensar na sua casa!" : "Estou por aqui, Gustavo!";
+  renderAll();
+}
+function setPose(next){
+  pose=next;
+  customBubble=null;
+  renderAll();
+}
+function pokeCompanion(){
+  const quotes = pet==="hat"
+    ? ["Grifinória na produtividade hoje!", "Vejo foco e boas entregas!", "Não me aperte, humano curioso!"]
+    : ["Pronta pra ajudar nas tarefas!", "Quer lançar um gasto ou tarefa?", "Tô de olho nas metas do dia ✨"];
+  customBubble = quotes[Math.floor(Math.random()*quotes.length)];
+  const img=document.getElementById("companionImg");
+  const sp=document.getElementById("sparkleBurst");
+  img.src = "./assets/companions/" + (pet==="hat" ? "hat-startled.png" : "dany-startled.png");
+  img.classList.remove("is-startled");
+  void img.offsetWidth;
+  img.classList.add("is-startled");
+  sp.classList.remove("pop");
+  void sp.offsetWidth;
+  sp.classList.add("pop");
+  document.getElementById("speechBubble").textContent = customBubble;
+  if(startledTimer) clearTimeout(startledTimer);
+  startledTimer=setTimeout(()=>{ customBubble=null; renderCasinha(); }, 2200);
+}
+
+async function sendCmd(e){
+  e.preventDefault();
+  const inp=document.getElementById("cmdInp");
+  const text=inp?inp.value.trim():"";
+  if(!text) return;
+  inp.value="";
+  customBubble="Enviado pro Drakars no PC!";
+  renderCasinha();
+  await pushOp("send_chat",{text},()=>{});
+  showToast("Comando enviado ao Drakars!");
+}
+async function addQuickTask(e){
+  e.preventDefault();
+  const inp=document.getElementById("quickTaskInp");
+  const ws=document.getElementById("taskWs").value;
+  const title=inp?inp.value.trim():"";
+  if(!title) return;
+  inp.value="";
+  await pushOp("create_task",{title,category:ws==="dev"?"Clientes":ws==="home"?"Casa":"CDHU",workspace:ws},(d)=>{
+    d.tasks=d.tasks||[]; d.tasks.unshift({id:"mob-"+Date.now(),title,priority:"medium",category:"Casinha",workspace:ws,completed:false});
+  });
+  showToast("Tarefa adicionada!");
+}
+async function toggleTask(id){
+  await pushOp("toggle_task",{id},(d)=>{ d.tasks=(d.tasks||[]).map(t=>t.id===id?{...t,completed:!t.completed}:t); });
+}
+
+function renderCasinha(){
+  document.getElementById("tab-dany").classList.toggle("active", pet==="dany");
+  document.getElementById("tab-hat").classList.toggle("active", pet==="hat");
+  const info=getPeriodInfo();
+  const activePose = pose==="auto" ? info.pose : pose;
+  const stage=document.getElementById("casinhaStage");
+  stage.className="casinha-stage " + (activePose==="sleep" ? "period-night" : info.cls);
+  document.getElementById("casinhaTitle").textContent = pet==="hat" ? "🏠 Casinha do Chapéu" : "🏠 Casinha da Dany";
+  document.getElementById("casinhaPeriod").textContent = info.label;
+
+  const img=document.getElementById("companionImg");
+  let file="dany-walk.png";
+  if(pet==="hat"){
+    file = "hat-walk.png";
+  } else {
+    if(activePose==="coffee") file="dany-coffee.png";
+    else if(activePose==="dragon") file="dany-dragon.png";
+    else if(activePose==="sleep") file="dany-sleep.png";
+    else file="dany-walk.png";
+  }
+  img.src="./assets/companions/"+file;
+  img.classList.toggle("is-sleeping", activePose==="sleep");
+  document.getElementById("zzzFloat").classList.toggle("show", activePose==="sleep");
+
+  document.querySelectorAll("#poseBar .pose-btn").forEach(b=>{
+    b.classList.toggle("active", b.getAttribute("data-pose")===pose);
+  });
+
+  const pendCount = data && Array.isArray(data.tasks) ? data.tasks.filter(t=>!t.completed).length : 0;
+  let bubble = customBubble;
+  if(!bubble){
+    if(data && data.lastMobileReply && data.lastMobileReply.reply){
+      bubble = data.lastMobileReply.reply;
+    } else if(data){
+      bubble = pendCount > 0 ? `Você tem ${pendCount} tarefa(s) pendente(s) hoje.` : "Tudo em dia! Toque em mim quando precisar.";
+    } else {
+      bubble = pet==="hat" ? "Toque em mim ou adicione a Casinha!" : "Oi Gustavo! Toque na Casinha no iPhone.";
+    }
+  }
+  document.getElementById("speechBubble").textContent = bubble;
+}
+
+function renderAll(){
+  renderCasinha();
+  const pcOnline=Boolean(data && data.pcLastSeenAt && (Date.now()-data.pcLastSeenAt)<70000);
+  document.getElementById("pcDot").className="dot"+(pcOnline?"":" off");
+  document.getElementById("lvlBadge").textContent="Nv "+(data && data.level ? data.level : 1);
+
+  const pend=(data && Array.isArray(data.tasks) ? data.tasks : []).filter(t=>!t.completed);
+  document.getElementById("pendCount").textContent=String(pend.length);
+  const box=document.getElementById("tasksBox");
+  if(!cfg){
+    box.innerHTML='<div style="font-size:12px;color:var(--muted)">Sem conexão ativa. Abra o Hub via QR Code para sincronizar suas tarefas reais.</div>';
+    return;
+  }
+  box.innerHTML = pend.slice(0, 4).map(t=>`
+    <div class="task-row">
+      <button class="chk" onclick="toggleTask('${t.id}')" aria-label="Concluir tarefa"></button>
+      <div class="t-txt">${esc(t.title)}</div>
+    </div>`).join("") || '<div style="font-size:12px;color:#86EFAC">✓ Todas as tarefas em dia!</div>';
+}
+
+function buildPersonalizedWidgetCode(){
+  return fetch("./scriptable-casinha.js", {cache:"no-store"})
+    .then(r=>r.text())
+    .then(src=>{
+      const chosenPet = document.getElementById("wmPet").value || pet;
+      const includeCreds = document.getElementById("wmIncludeCreds").checked;
+      let out = src.replace(/const DEFAULT_PET = ".*?";/, `const DEFAULT_PET = "${chosenPet}";`);
+      if(includeCreds && cfg && cfg.gistId && cfg.token){
+        out = out
+          .replace(/const GIST_ID = ".*?";/, `const GIST_ID = "${cfg.gistId}";`)
+          .replace(/const GITHUB_TOKEN = ".*?";/, `const GITHUB_TOKEN = "${cfg.token}";`);
+      }
+      return out;
+    });
+}
+function openWidgetModal(){
+  document.getElementById("wmPet").value = pet;
+  const m=document.getElementById("widgetModal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden","false");
+}
+function closeWidgetModal(){
+  const m=document.getElementById("widgetModal");
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden","true");
+}
+async function copyWidgetScript(){
+  try{
+    const code = await buildPersonalizedWidgetCode();
+    document.getElementById("manualCodeBox").value = code;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(code);
+      showToast("Script copiado! Cole no Scriptable.");
+    } else {
+      toggleManualCode(true);
+      showToast("Selecione e copie o código abaixo.");
+    }
+  }catch{
+    showToast("Erro ao preparar script.");
+  }
+}
+async function toggleManualCode(forceShow){
+  const box=document.getElementById("manualCodeBox");
+  if(!box.value){
+    try{ box.value = await buildPersonalizedWidgetCode(); }catch{}
+  }
+  if(forceShow) box.classList.add("show");
+  else box.classList.toggle("show");
+}
+function showToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2600);
+}
+function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+
+cfg=readConfig();
+try{ const c=localStorage.getItem(DATA_KEY); if(c) data=JSON.parse(c); }catch{}
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
+renderAll();
+if(cfg) sync(); else restoreAsyncConfig();
+setInterval(()=>{ if(!document.hidden && cfg) sync(); }, 15000);
+</script>
+</body>
+</html>

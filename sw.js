@@ -1,8 +1,10 @@
-const CACHE_NAME = 'drakars-pwa-v7';
+const CACHE_NAME = 'drakars-pwa-v8';
 const PRESERVED_CACHES = new Set([CACHE_NAME, 'drakars-persist-cfg-v1', 'nos-azul-persist-cfg-v1']);
 const ASSETS = [
   './',
   './index.html',
+  './assistente.html',
+  './scriptable-casinha.js',
   './gasto.html',
   './widget.html',
   './financeiro.html',
@@ -11,6 +13,13 @@ const ASSETS = [
   './manifest.json',
   './manifest-azul.json',
   './icon.svg',
+  './assets/companions/dany-coffee.png',
+  './assets/companions/dany-dragon.png',
+  './assets/companions/dany-sleep.png',
+  './assets/companions/dany-startled.png',
+  './assets/companions/dany-walk.png',
+  './assets/companions/hat-startled.png',
+  './assets/companions/hat-walk.png',
 ];
 
 self.addEventListener('install', (event) => {
