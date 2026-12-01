@@ -1,455 +1,402 @@
-// ============================================================
+// ============================================================================
 // WIDGET CASINHA DRAKARS — iPhone (Scriptable)
-// Colar este codigo em um novo script no app gratuito Scriptable.
-// Ao tocar no widget na Tela Inicial, ele abre o Assistente Drakars.
-// ============================================================
+// Colar este codigo em um script no app gratuito Scriptable e renomear para
+// "Casinha Drakars". Ao tocar no widget na Tela Inicial, abre o Assistente.
+// ============================================================================
 
 const DEFAULT_PET = "dany"; // "dany" (Daenerys) ou "hat" (Chapeu Seletor)
 const GIST_ID = "";         // Opcional: preenchido automaticamente ao copiar pelo Assistente
 const GITHUB_TOKEN = "";    // Opcional: preenchido automaticamente ao copiar pelo Assistente
 
 const BASE_URL = "https://gustavohenriquemm.github.io/drakars-mobile";
+const fm = FileManager.local();
+const CACHE_DIR = fm.cachesDirectory();
 
 function resolvePet() {
-  const raw = String(args.widgetParameter || DEFAULT_PET || "dany").trim().toLowerCase();
-  return (raw === "hat" || raw === "chapeu" || raw === "chapéu") ? "hat" : "dany";
+  const raw = String((args && args.widgetParameter) || DEFAULT_PET || "dany")
+    .trim()
+    .toLowerCase();
+  if (raw === "hat" || raw === "chapeu" || raw === "chapéu") return "hat";
+  return "dany";
 }
 
-function getTimeScene(hour, pet) {
+function getRoutine(hour, pet) {
   const isHat = pet === "hat";
   if (hour >= 6 && hour < 12) {
     return {
-      period: "morning",
-      skyTop: "#FDBA74",
-      skyBot: "#FEF08A",
-      wallTop: "#1A1D29",
-      wallBot: "#252030",
-      lampGlow: "#FDE68A",
-      rugMain: "#991B1B",
-      rugTrim: "#F59E0B",
+      period: "Manhã",
+      activity: isHat ? "Escolhendo casas" : "Tomando café",
       sprite: isHat ? "hat-walk.png" : "dany-coffee.png",
-      greeting: isHat ? "Bom dia! Qual casa hoje?" : "Café pronto! Bom dia",
-      moodTag: "Manhã tranquila"
+      skyTop: "#60a5fa",
+      skyBot: "#bae6fd",
+      wallTop: "#31251f",
+      wallBot: "#241b17",
+      floorTop: "#5b3b28",
+      floorBot: "#3b2518",
+      accent: "#f59e0b",
+      isNight: false,
+      isEvening: false,
     };
   }
   if (hour >= 12 && hour < 18) {
     return {
-      period: "afternoon",
-      skyTop: "#38BDF8",
-      skyBot: "#BAE6FD",
-      wallTop: "#151A28",
-      wallBot: "#1E2436",
-      lampGlow: "#FCD34D",
-      rugMain: "#7C2D12",
-      rugTrim: "#D97706",
-      sprite: isHat ? "hat-walk.png" : "dany-dragon.png",
-      greeting: isHat ? "Foco total na tarde!" : "Tarde produtiva!",
-      moodTag: "Ativo na casinha"
+      period: "Tarde",
+      activity: isHat ? "Espiando pergaminhos" : "Cuidando da casa",
+      sprite: isHat ? "hat-walk.png" : "dany-walk.png",
+      skyTop: "#38bdf8",
+      skyBot: "#fef3c7",
+      wallTop: "#332520",
+      wallBot: "#241915",
+      floorTop: "#613e2a",
+      floorBot: "#3d2618",
+      accent: "#fb923c",
+      isNight: false,
+      isEvening: false,
     };
   }
-  if (hour >= 18 && hour < 22) {
+  if (hour >= 18 && hour < 23) {
     return {
-      period: "evening",
-      skyTop: "#312E81",
-      skyBot: "#FB7185",
-      wallTop: "#141222",
-      wallBot: "#1E182D",
-      lampGlow: "#F59E0B",
-      rugMain: "#581C87",
-      rugTrim: "#FBBF24",
-      sprite: isHat ? "hat-walk.png" : "dany-walk.png",
-      greeting: isHat ? "Boa noite! Tudo em dia?" : "Boa noite na casinha!",
-      moodTag: "Luz aconchegante"
+      period: "Noite",
+      activity: isHat ? "Sussurrando enigmas" : "Com o dragãozinho",
+      sprite: isHat ? "hat-startled.png" : "dany-dragon.png",
+      skyTop: "#1e1b4b",
+      skyBot: "#4c1d95",
+      wallTop: "#20172b",
+      wallBot: "#150f1d",
+      floorTop: "#422b23",
+      floorBot: "#271814",
+      accent: "#c084fc",
+      isNight: true,
+      isEvening: true,
     };
   }
   return {
-    period: "night",
-    skyTop: "#090D1A",
-    skyBot: "#1E1B4B",
-    wallTop: "#0D101B",
-    wallBot: "#151828",
-    lampGlow: "#A78BFA",
-    rugMain: "#1E293B",
-    rugTrim: "#818CF8",
-    sprite: isHat ? "hat-walk.png" : "dany-sleep.png",
-    greeting: isHat ? "Descansando... zZ" : "Zzz... toque p/ acordar",
-    moodTag: "Modo soneca"
+    period: "Madrugada",
+    activity: isHat ? "Cochilando no banco" : "Dormindo tranquila",
+    sprite: isHat ? "hat-startled.png" : "dany-sleep.png",
+    skyTop: "#090d16",
+    skyBot: "#1e293b",
+    wallTop: "#14111c",
+    wallBot: "#0d0b14",
+    floorTop: "#30211c",
+    floorBot: "#1a110e",
+    accent: "#818cf8",
+    isNight: true,
+    isEvening: false,
   };
 }
 
-async function loadSprite(fileName) {
-  const fm = FileManager.local();
-  const dir = fm.joinPath(fm.cachesDirectory(), "drakars-companions");
-  if (!fm.fileExists(dir)) fm.createDirectory(dir, true);
-  const localPath = fm.joinPath(dir, fileName);
+function getCachePath(name) {
+  return fm.joinPath(CACHE_DIR, name);
+}
 
+async function loadSpriteCachedFirst(filename) {
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const path = getCachePath("drakars_sprite_" + safeName);
+  if (fm.fileExists(path)) {
+    try {
+      const cached = fm.readImage(path);
+      if (cached) return cached;
+    } catch (_) {}
+  }
   try {
-    const req = new Request(`${BASE_URL}/assets/companions/${fileName}`);
-    req.timeoutInterval = 8;
+    const req = new Request(`${BASE_URL}/assets/companions/${filename}`);
+    req.timeoutInterval = 3;
     const img = await req.loadImage();
     if (img) {
-      try { fm.writeImage(localPath, img); } catch {}
+      try {
+        fm.writeImage(path, img);
+      } catch (_) {}
       return img;
     }
-  } catch {}
-
-  if (fm.fileExists(localPath)) {
-    try { return fm.readImage(localPath); } catch {}
-  }
+  } catch (_) {}
   return null;
 }
 
-async function loadCloudData() {
-  if (!GIST_ID || !GITHUB_TOKEN) return null;
-  const fm = FileManager.local();
-  const cachePath = fm.joinPath(fm.cachesDirectory(), "drakars-casinha-sync.json");
+function extractPendingTasks(gistJson) {
+  const result = { items: [], totalPending: 0 };
+  if (!gistJson || !gistJson.files) return result;
+  const files = gistJson.files;
+  const preferred =
+    files["drakars-data.json"] ||
+    Object.values(files).find((f) => f && f.filename && f.filename.endsWith(".json"));
+  if (!preferred || !preferred.content) return result;
+
+  let parsed = null;
   try {
-    const req = new Request(`https://api.github.com/gists/${GIST_ID}?cb=${Date.now()}`);
-    req.timeoutInterval = 8;
+    parsed = JSON.parse(preferred.content);
+  } catch (_) {
+    return result;
+  }
+  const tasks = Array.isArray(parsed && parsed.tasks) ? parsed.tasks : [];
+  const pending = tasks.filter(
+    (t) => t && !t.completed && !t.done && t.status !== "done"
+  );
+  result.totalPending = pending.length;
+  result.items = pending.slice(0, 3).map((t) => String(t.title || t.text || "Tarefa"));
+  return result;
+}
+
+async function fetchTasksFast() {
+  const cachePath = getCachePath("drakars_casinha_tasks.json");
+  let cachedJson = null;
+  if (fm.fileExists(cachePath)) {
+    try {
+      cachedJson = JSON.parse(fm.readString(cachePath));
+    } catch (_) {}
+  }
+
+  if (!GIST_ID || !GITHUB_TOKEN) {
+    return extractPendingTasks(cachedJson);
+  }
+
+  try {
+    const req = new Request(`https://api.github.com/gists/${GIST_ID}`);
+    req.timeoutInterval = 2.5;
     req.headers = {
       Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${GITHUB_TOKEN}`
+      Authorization: `Bearer ${GITHUB_TOKEN}`,
+      "User-Agent": "DrakarsCasinhaWidget/2.0",
     };
-    const res = await req.loadJSON();
-    const raw = res && res.files && res.files["drakars-sync.json"] && res.files["drakars-sync.json"].content;
-    if (raw) {
-      try { fm.writeString(cachePath, raw); } catch {}
-      return JSON.parse(raw);
+    const json = await req.loadJSON();
+    if (json && json.files) {
+      try {
+        fm.writeString(cachePath, JSON.stringify(json));
+      } catch (_) {}
+      return extractPendingTasks(json);
     }
-  } catch {}
-  if (fm.fileExists(cachePath)) {
-    try { return JSON.parse(fm.readString(cachePath)); } catch {}
-  }
-  return null;
+  } catch (_) {}
+
+  return extractPendingTasks(cachedJson);
 }
 
-function drawRoundedRect(ctx, x, y, w, h, r, fillColor, strokeColor, strokeWidth) {
-  const path = new Path();
-  path.addRoundedRect(new Rect(x, y, w, h), r, r);
-  ctx.addPath(path);
-  if (fillColor) {
-    ctx.setFillColor(fillColor);
-    ctx.fillPath();
-  }
-  if (strokeColor) {
-    ctx.addPath(path);
-    ctx.setStrokeColor(strokeColor);
-    ctx.setLineWidth(strokeWidth || 1.5);
-    ctx.strokePath();
-  }
+function fillRect(ctx, x, y, w, h, colorHex, alpha) {
+  ctx.setFillColor(new Color(colorHex, alpha == null ? 1 : alpha));
+  ctx.fillRect(new Rect(x, y, w, h));
 }
 
-function drawCasinhaScene(isSmall, scene, spriteImg, pet) {
-  const W = isSmall ? 340 : 720;
-  const H = 340;
+function fillRounded(ctx, x, y, w, h, r, colorHex, alpha) {
+  const p = new Path();
+  p.addRoundedRect(new Rect(x, y, w, h), r, r);
+  ctx.addPath(p);
+  ctx.setFillColor(new Color(colorHex, alpha == null ? 1 : alpha));
+  ctx.fillPath();
+}
+
+function drawRoomScene(W, H, isSmall, pet, routine, spriteImg, tasksInfo) {
   const ctx = new DrawContext();
   ctx.size = new Size(W, H);
   ctx.opaque = true;
   ctx.respectScreenScale = true;
 
-  // 1. Parede aconchegante da casinha
-  const wallGrad = new Path();
-  wallGrad.addRect(new Rect(0, 0, W, H));
-  ctx.addPath(wallGrad);
-  ctx.setFillColor(new Color(scene.wallBot));
-  ctx.fillPath();
+  const floorY = Math.round(H * 0.72);
 
-  // Faixa superior de parede + textura sutil
-  ctx.setFillColor(new Color(scene.wallTop, 0.92));
-  ctx.fillRect(new Rect(0, 0, W, Math.round(H * 0.58)));
+  // Parede e piso
+  fillRect(ctx, 0, 0, W, floorY, routine.wallTop, 1);
+  fillRect(ctx, 0, Math.round(floorY * 0.55), W, floorY - Math.round(floorY * 0.55), routine.wallBot, 0.9);
+  fillRect(ctx, 0, floorY - 4, W, 4, "#4b3629", 1);
+  fillRect(ctx, 0, floorY, W, H - floorY, routine.floorTop, 1);
+  fillRect(ctx, 0, floorY + 14, W, H - (floorY + 14), routine.floorBot, 0.85);
 
-  // Beiral de telhado no topo ("Casinha")
-  const roofH = 26;
-  ctx.setFillColor(new Color("#0B0D14", 0.92));
-  ctx.fillRect(new Rect(0, 0, W, roofH));
-  ctx.setFillColor(new Color(scene.rugTrim, 0.85));
-  ctx.fillRect(new Rect(0, roofH - 3, W, 3));
+  // Ripas sutis do piso
+  ctx.setStrokeColor(new Color("#1f120b", 0.35));
+  ctx.setLineWidth(1);
+  for (let x = 24; x < W; x += 48) {
+    const p = new Path();
+    p.move(new Point(x, floorY));
+    p.addLine(new Point(x - 10, H));
+    ctx.addPath(p);
+    ctx.strokePath();
+  }
 
-  // Janela com ceu conforme o horario
-  const winX = isSmall ? 26 : 38;
-  const winY = 46;
-  const winW = isSmall ? 92 : 122;
-  const winH = isSmall ? 84 : 104;
+  // Janela com ceu do periodo
+  const winW = isSmall ? 58 : 78;
+  const winH = isSmall ? 54 : 66;
+  const winX = isSmall ? W - winW - 14 : 18;
+  const winY = 20;
 
-  drawRoundedRect(
-    ctx,
-    winX - 4,
-    winY - 4,
-    winW + 8,
-    winH + 8,
-    14,
-    new Color("#2D2520"),
-    new Color("#57463B"),
-    2
-  );
-  drawRoundedRect(ctx, winX, winY, winW, winH, 10, new Color(scene.skyBot));
-  drawRoundedRect(ctx, winX, winY, winW, Math.round(winH * 0.54), 10, new Color(scene.skyTop, 0.92));
+  fillRounded(ctx, winX - 3, winY - 3, winW + 6, winH + 6, 7, "#4d3527", 1);
+  fillRounded(ctx, winX, winY, winW, winH, 5, routine.skyTop, 1);
+  fillRect(ctx, winX + 2, winY + Math.round(winH * 0.55), winW - 4, Math.round(winH * 0.42), routine.skyBot, 0.75);
 
-  if (scene.period === "morning" || scene.period === "afternoon") {
-    ctx.setFillColor(new Color("#FEF08A", 0.92));
-    ctx.fillEllipse(new Rect(winX + winW - 34, winY + 14, 20, 20));
-    ctx.setFillColor(new Color("#FFFFFF", 0.72));
-    ctx.fillEllipse(new Rect(winX + 14, winY + 26, 36, 14));
-    ctx.fillEllipse(new Rect(winX + 32, winY + 20, 26, 16));
+  if (routine.isNight) {
+    // Lua e estrelas
+    ctx.setFillColor(new Color("#fef08a", 0.95));
+    ctx.fillEllipse(new Rect(winX + winW - 22, winY + 9, 12, 12));
+    ctx.setFillColor(new Color(routine.skyTop, 1));
+    ctx.fillEllipse(new Rect(winX + winW - 18, winY + 8, 10, 10));
+    ctx.setFillColor(new Color("#ffffff", 0.85));
+    ctx.fillEllipse(new Rect(winX + 12, winY + 14, 2, 2));
+    ctx.fillEllipse(new Rect(winX + 26, winY + 24, 2, 2));
+    ctx.fillEllipse(new Rect(winX + 18, winY + 34, 1.5, 1.5));
   } else {
-    ctx.setFillColor(new Color("#FEF9C3", 0.95));
-    ctx.fillEllipse(new Rect(winX + winW - 32, winY + 14, 18, 18));
-    ctx.setFillColor(new Color(scene.skyTop));
-    ctx.fillEllipse(new Rect(winX + winW - 26, winY + 12, 16, 16));
-    const stars = [
-      [winX + 18, winY + 20],
-      [winX + 46, winY + 34],
-      [winX + 26, winY + 52],
-      [winX + 68, winY + 18]
-    ];
-    ctx.setFillColor(new Color("#FFFFFF", 0.85));
-    for (const [sx, sy] of stars) {
-      ctx.fillEllipse(new Rect(sx, sy, 3.5, 3.5));
-    }
+    // Sol suave
+    ctx.setFillColor(new Color("#fde047", 0.95));
+    ctx.fillEllipse(new Rect(winX + winW - 24, winY + 8, 14, 14));
   }
 
-  // Molduras cruzadas da janela
-  ctx.setFillColor(new Color("#3B2E26"));
-  ctx.fillRect(new Rect(winX + Math.round(winW / 2) - 2, winY, 4, winH));
-  ctx.fillRect(new Rect(winX, winY + Math.round(winH / 2) - 2, winW, 4));
+  // Grade da janela
+  fillRect(ctx, winX + Math.round(winW / 2) - 1, winY, 2, winH, "#4d3527", 0.9);
+  fillRect(ctx, winX, winY + Math.round(winH / 2) - 1, winW, 2, "#4d3527", 0.9);
 
-  // Prateleira com livrinho/enfeite (no formato medio fica entre janela e texto)
+  // Tapete aconchegante
+  const rugW = isSmall ? 88 : 118;
+  const rugX = isSmall ? Math.round((W - rugW) / 2) : 44;
+  const rugY = floorY + 10;
+  fillRounded(ctx, rugX, rugY, rugW, 22, 11, "#7c2d12", 0.85);
+  fillRounded(ctx, rugX + 4, rugY + 3, rugW - 8, 16, 8, "#9a3412", 0.85);
+
+  // Luminaria quente no canto esquerdo (medium)
   if (!isSmall) {
-    drawRoundedRect(ctx, 214, 88, 92, 9, 4, new Color("#4A3525"));
-    drawRoundedRect(ctx, 224, 68, 12, 20, 2, new Color("#BE123C"));
-    drawRoundedRect(ctx, 238, 72, 11, 16, 2, new Color("#0EA5E9"));
-    ctx.setFillColor(new Color("#22C55E"));
-    ctx.fillEllipse(new Rect(276, 66, 18, 16));
-    drawRoundedRect(ctx, 278, 78, 14, 10, 3, new Color("#D97706"));
+    fillRect(ctx, 134, floorY - 46, 3, 46, "#3f2e21", 1);
+    fillRounded(ctx, 128, floorY - 4, 15, 5, 2, "#3f2e21", 1);
+    ctx.setFillColor(new Color("#fbbf24", routine.isNight ? 0.22 : 0.1));
+    ctx.fillEllipse(new Rect(106, floorY - 68, 58, 58));
+    fillRounded(ctx, 124, floorY - 58, 22, 14, 4, "#fde68a", 0.95);
   }
 
-  // Luminaria pendente + cone de luz suave
-  const roomCenterX = isSmall ? Math.round(W * 0.56) : 185;
-  ctx.setFillColor(new Color("#090B10"));
-  ctx.fillRect(new Rect(roomCenterX - 1.5, roofH, 3, 28));
-  const lampCone = new Path();
-  lampCone.move(new Point(roomCenterX - 16, roofH + 34));
-  lampCone.addLine(new Point(roomCenterX + 16, roofH + 34));
-  lampCone.addLine(new Point(roomCenterX + 110, H - 70));
-  lampCone.addLine(new Point(roomCenterX - 110, H - 70));
-  lampCone.closeSubpath();
-  ctx.addPath(lampCone);
-  ctx.setFillColor(new Color(scene.lampGlow, scene.period === "night" ? 0.08 : 0.13));
-  ctx.fillPath();
+  // Companion 3D
+  const spriteSize = isSmall ? 84 : 96;
+  const spriteX = isSmall ? 12 : 56;
+  const spriteY = floorY - spriteSize + 20;
 
-  const shade = new Path();
-  shade.move(new Point(roomCenterX - 20, roofH + 36));
-  shade.addLine(new Point(roomCenterX + 20, roofH + 36));
-  shade.addLine(new Point(roomCenterX + 12, roofH + 22));
-  shade.addLine(new Point(roomCenterX - 12, roofH + 22));
-  shade.closeSubpath();
-  ctx.addPath(shade);
-  ctx.setFillColor(new Color("#F59E0B"));
-  ctx.fillPath();
-
-  // Chão de madeira + rodape
-  const floorY = H - 82;
-  ctx.setFillColor(new Color("#2A1D16"));
-  ctx.fillRect(new Rect(0, floorY, W, 82));
-  ctx.setFillColor(new Color("#3B281E"));
-  ctx.fillRect(new Rect(0, floorY - 6, W, 6));
-  ctx.setFillColor(new Color("#1C130E", 0.55));
-  ctx.fillRect(new Rect(0, floorY + 26, W, 2));
-  ctx.fillRect(new Rect(0, floorY + 54, W, 2));
-
-  // Tapete aconchegante embaixo do personagem
-  const rugW = isSmall ? 184 : 210;
-  const rugX = roomCenterX - Math.round(rugW / 2);
-  const rugY = floorY + 14;
-  ctx.setFillColor(new Color(scene.rugTrim, 0.88));
-  ctx.fillEllipse(new Rect(rugX - 4, rugY - 3, rugW + 8, 42));
-  ctx.setFillColor(new Color(scene.rugMain));
-  ctx.fillEllipse(new Rect(rugX, rugY, rugW, 36));
-
-  // Sombra suave no chao + Mascote 3D
-  ctx.setFillColor(new Color("#000000", 0.42));
-  ctx.fillEllipse(new Rect(roomCenterX - 54, floorY + 18, 108, 20));
+  // Sombra embaixo do companion
+  ctx.setFillColor(new Color("#000000", 0.35));
+  ctx.fillEllipse(new Rect(spriteX + 14, floorY + 12, spriteSize - 28, 10));
 
   if (spriteImg) {
-    const spriteSize = isSmall ? 174 : 204;
-    const sx = roomCenterX - Math.round(spriteSize / 2);
-    const sy = floorY + 34 - spriteSize;
-    ctx.drawImageInRect(spriteImg, new Rect(sx, sy, spriteSize, spriteSize));
+    ctx.drawImageInRect(spriteImg, new Rect(spriteX, spriteY, spriteSize, spriteSize));
+  } else {
+    ctx.setTextColor(new Color("#ffffff", 0.9));
+    ctx.setFont(Font.boldSystemFont(34));
+    ctx.drawText(pet === "hat" ? "🎩" : "🐉", new Point(spriteX + 22, spriteY + 26));
   }
 
-  // Zzz decorativo quando dormindo
-  if (scene.period === "night" && pet === "dany") {
-    ctx.setFont(Font.boldSystemFont(20));
-    ctx.setTextColor(new Color("#E0E7FF", 0.85));
-    ctx.drawText("z Z", new Point(roomCenterX + 44, floorY - 148));
-  }
+  // Painel lateral de status e tarefas (Medium) ou faixa compacta (Small)
+  if (isSmall) {
+    fillRounded(ctx, 8, 8, W - 16, 26, 8, "#0f172a", 0.72);
+    ctx.setFont(Font.boldSystemFont(10));
+    ctx.setTextColor(new Color("#fef3c7", 1));
+    const badge =
+      tasksInfo.totalPending > 0
+        ? `${routine.period} • ${tasksInfo.totalPending} pend.`
+        : `${routine.period} • Casinha`;
+    ctx.drawTextInRect(badge, new Rect(14, 14, W - 28, 16));
+  } else {
+    const cardX = 176;
+    const cardY = 14;
+    const cardW = W - cardX - 14;
+    const cardH = H - 28;
+    fillRounded(ctx, cardX, cardY, cardW, cardH, 12, "#0f172a", 0.74);
 
-  // Painel escuro translúcido à direita no modo Médio para leitura perfeita das tarefas
-  if (!isSmall) {
-    drawRoundedRect(
-      ctx,
-      344,
-      36,
-      W - 364,
-      H - 54,
-      20,
-      new Color("#0E1017", 0.86),
-      new Color("#FFFFFF", 0.12),
-      1.5
+    // Tag periodo
+    fillRounded(ctx, cardX + 10, cardY + 10, 62, 18, 6, routine.accent, 0.25);
+    ctx.setFont(Font.boldSystemFont(10));
+    ctx.setTextColor(new Color(routine.accent, 1));
+    ctx.drawTextInRect(routine.period.toUpperCase(), new Rect(cardX + 15, cardY + 13, 54, 14));
+
+    // Nome e humor
+    ctx.setFont(Font.boldSystemFont(14));
+    ctx.setTextColor(new Color("#ffffff", 1));
+    ctx.drawTextInRect(
+      pet === "hat" ? "Chapéu Seletor" : "Daenerys",
+      new Rect(cardX + 10, cardY + 33, cardW - 20, 18)
     );
+
+    ctx.setFont(Font.systemFont(11));
+    ctx.setTextColor(new Color("#cbd5e1", 0.95));
+    ctx.drawTextInRect(routine.activity, new Rect(cardX + 10, cardY + 51, cardW - 20, 15));
+
+    // Lista curta de tarefas
+    fillRect(ctx, cardX + 10, cardY + 71, cardW - 20, 1, "#334155", 0.9);
+    if (tasksInfo.items.length > 0) {
+      ctx.setFont(Font.boldSystemFont(10));
+      ctx.setTextColor(new Color("#fde68a", 0.95));
+      const header =
+        tasksInfo.totalPending === 1
+          ? "1 tarefa pendente:"
+          : `${tasksInfo.totalPending} tarefas pendentes:`;
+      ctx.drawTextInRect(header, new Rect(cardX + 10, cardY + 77, cardW - 20, 14));
+
+      ctx.setFont(Font.systemFont(10));
+      ctx.setTextColor(new Color("#f1f5f9", 0.95));
+      let ty = cardY + 94;
+      for (const item of tasksInfo.items.slice(0, 2)) {
+        const line = "• " + (item.length > 21 ? item.slice(0, 20) + "…" : item);
+        ctx.drawTextInRect(line, new Rect(cardX + 10, ty, cardW - 20, 14));
+        ty += 15;
+      }
+    } else {
+      ctx.setFont(Font.systemFont(11));
+      ctx.setTextColor(new Color("#94a3b8", 0.95));
+      ctx.drawTextInRect(
+        GIST_ID ? "Tudo em dia hoje ✨" : "Toque para abrir",
+        new Rect(cardX + 10, cardY + 84, cardW - 20, 16)
+      );
+      ctx.setFont(Font.systemFont(10));
+      ctx.setTextColor(new Color("#64748b", 0.95));
+      ctx.drawTextInRect("Assistente Drakars", new Rect(cardX + 10, cardY + 101, cardW - 20, 14));
+    }
   }
 
   return ctx.getImage();
 }
 
-function buildUrl(pet) {
-  let url = `${BASE_URL}/assistente.html?pet=${encodeURIComponent(pet)}`;
-  if (GIST_ID && GITHUB_TOKEN) {
-    url += `#gist=${encodeURIComponent(GIST_ID)}&token=${encodeURIComponent(GITHUB_TOKEN)}`;
-  }
-  return url;
-}
-
-async function createWidget() {
-  const pet = resolvePet();
-  const hour = new Date().getHours();
-  const scene = getTimeScene(hour, pet);
-  const family = config.widgetFamily || "medium";
-  const isSmall = family === "small";
-
-  const [spriteImg, cloudData] = await Promise.all([
-    loadSprite(scene.sprite),
-    loadCloudData()
-  ]);
-
+function buildFallbackWidget(pet, errMsg) {
   const w = new ListWidget();
-  w.url = buildUrl(pet);
-  w.setPadding(isSmall ? 8 : 14, isSmall ? 10 : 14, isSmall ? 8 : 12, isSmall ? 10 : 18);
-  w.backgroundImage = drawCasinhaScene(isSmall, scene, spriteImg, pet);
-
-  const pendingTasks = cloudData && Array.isArray(cloudData.tasks)
-    ? cloudData.tasks.filter((t) => !t.completed)
-    : [];
-  const pcOnline = Boolean(cloudData && cloudData.pcLastSeenAt && (Date.now() - cloudData.pcLastSeenAt) < 90000);
-  const level = (cloudData && cloudData.level) ? cloudData.level : 1;
-
-  if (isSmall) {
-    // Topo: etiqueta discreta da casinha
-    const topRow = w.addStack();
-    topRow.layoutHorizontally();
-    topRow.centerAlignContent();
-    const dot = topRow.addText("● ");
-    dot.font = Font.boldSystemFont(9);
-    dot.textColor = new Color(pcOnline ? "#7EE823" : "#F59E0B");
-    const tag = topRow.addText(pet === "hat" ? "Chapéu" : "Casinha Dany");
-    tag.font = Font.boldSystemFont(10);
-    tag.textColor = new Color("#F8FAFC", 0.9);
-    topRow.addSpacer();
-
-    w.addSpacer();
-
-    // Rodape: pílula clicavel para abrir o Assistente
-    const pill = w.addStack();
-    pill.backgroundColor = new Color("#0E1017", 0.84);
-    pill.cornerRadius = 10;
-    pill.setPadding(5, 8, 5, 8);
-    pill.centerAlignContent();
-    const msgText = cloudData
-      ? `${pendingTasks.length} pend. • Abrir →`
-      : "Abrir Assistente →";
-    const pTxt = pill.addText(msgText);
-    pTxt.font = Font.semiboldSystemFont(10.5);
-    pTxt.textColor = new Color("#F3F4F6");
-    pTxt.lineLimit = 1;
-  } else {
-    // Modo Médio: metade esquerda mostra a Casinha desenhada, metade direita mostra painel do Assistente
-    const root = w.addStack();
-    root.layoutHorizontally();
-
-    const leftSpace = root.addStack();
-    leftSpace.size = new Size(166, 0);
-    leftSpace.addSpacer();
-
-    const right = root.addStack();
-    right.layoutVertically();
-    right.setPadding(10, 12, 8, 6);
-
-    // Cabecalho de status
-    const head = right.addStack();
-    head.layoutHorizontally();
-    head.centerAlignContent();
-
-    const dot = head.addText("● ");
-    dot.font = Font.boldSystemFont(10);
-    dot.textColor = new Color(cloudData ? (pcOnline ? "#7EE823" : "#F59E0B") : "#38BDF8");
-
-    const nameTxt = head.addText(pet === "hat" ? "Chapéu Drakars" : "Casinha da Dany");
-    nameTxt.font = Font.boldSystemFont(12);
-    nameTxt.textColor = Color.white();
-    head.addSpacer();
-
-    const lvlTxt = head.addText(cloudData ? `Nv${level}` : scene.moodTag);
-    lvlTxt.font = Font.boldSystemFont(9.5);
-    lvlTxt.textColor = new Color("#9AF549");
-
-    right.addSpacer(4);
-
-    // Balao de fala / Saudacao
-    const greet = right.addText(scene.greeting);
-    greet.font = Font.semiboldSystemFont(11.5);
-    greet.textColor = new Color("#FDE68A");
-    greet.lineLimit = 1;
-
-    right.addSpacer(5);
-
-    if (cloudData) {
-      if (pendingTasks.length > 0) {
-        const subLbl = right.addText(`${pendingTasks.length} pendente(s):`);
-        subLbl.font = Font.mediumSystemFont(9.5);
-        subLbl.textColor = new Color("#94A3B8");
-        right.addSpacer(2);
-
-        for (const task of pendingTasks.slice(0, 2)) {
-          const tRow = right.addText(`• ${String(task.title || "").trim()}`);
-          tRow.font = Font.regularSystemFont(10.5);
-          tRow.textColor = new Color("#E2E8F0");
-          tRow.lineLimit = 1;
-        }
-      } else {
-        const okTxt = right.addText("✓ Tudo em dia por aqui!");
-        okTxt.font = Font.mediumSystemFont(11);
-        okTxt.textColor = new Color("#86EFAC");
-      }
-    } else {
-      const hint = right.addText("Toque no widget para abrir o assistente, tarefas e gastos.");
-      hint.font = Font.regularSystemFont(10.5);
-      hint.textColor = new Color("#CBD5E1");
-      hint.lineLimit = 2;
-    }
-
-    right.addSpacer();
-
-    const cta = right.addStack();
-    cta.layoutHorizontally();
-    cta.addSpacer();
-    const ctaPill = cta.addStack();
-    ctaPill.backgroundColor = new Color("#7EE823");
-    ctaPill.cornerRadius = 99;
-    ctaPill.setPadding(3, 9, 3, 9);
-    const ctaTxt = ctaPill.addText("Abrir Assistente →");
-    ctaTxt.font = Font.boldSystemFont(9.5);
-    ctaTxt.textColor = new Color("#0E1013");
+  w.backgroundColor = new Color("#14111c");
+  w.url = `${BASE_URL}/assistente.html?pet=${pet}`;
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  const t = w.addText("Casinha Drakars");
+  t.textColor = new Color("#ffffff");
+  t.font = Font.boldSystemFont(15);
+  w.addSpacer(4);
+  const s = w.addText("Toque para abrir o Assistente");
+  s.textColor = new Color("#cbd5e1");
+  s.font = Font.systemFont(12);
+  if (errMsg) {
+    w.addSpacer(4);
+    const e = w.addText(String(errMsg).slice(0, 60));
+    e.textColor = new Color("#94a3b8");
+    e.font = Font.systemFont(9);
   }
-
   return w;
 }
 
-(async () => {
-  const widget = await createWidget();
-  if (config.runsInWidget) {
-    Script.setWidget(widget);
+const pet = resolvePet();
+let widget = null;
+
+try {
+  const isSmall = config.widgetFamily === "small";
+  const W = isSmall ? 170 : 360;
+  const H = 170;
+  const hour = new Date().getHours();
+  const routine = getRoutine(hour, pet);
+
+  const [spriteImg, tasksInfo] = await Promise.all([
+    loadSpriteCachedFirst(routine.sprite),
+    fetchTasksFast(),
+  ]);
+
+  const bgImage = drawRoomScene(W, H, isSmall, pet, routine, spriteImg, tasksInfo);
+
+  widget = new ListWidget();
+  widget.backgroundImage = bgImage;
+  widget.setPadding(0, 0, 0, 0);
+  widget.url = `${BASE_URL}/assistente.html?pet=${pet}`;
+  widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+} catch (err) {
+  widget = buildFallbackWidget(pet, err && err.message ? err.message : "");
+}
+
+if (config.runsInWidget) {
+  Script.setWidget(widget);
+} else {
+  if (config.widgetFamily === "small") {
+    await widget.presentSmall();
   } else {
     await widget.presentMedium();
   }
-  Script.complete();
-})();
+}
+
+Script.complete();
