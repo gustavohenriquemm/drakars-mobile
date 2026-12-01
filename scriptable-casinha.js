@@ -10,7 +10,7 @@ const GITHUB_TOKEN = "";    // Opcional: preenchido automaticamente ao copiar pe
 
 const BASE_URL = "https://gustavohenriquemm.github.io/drakars-mobile";
 const fm = FileManager.local();
-const CACHE_DIR = fm.cachesDirectory();
+const CACHE_DIR = typeof fm.cacheDirectory === "function" ? fm.cacheDirectory() : fm.temporaryDirectory();
 
 function resolvePet() {
   const raw = String((args && args.widgetParameter) || DEFAULT_PET || "dany")
