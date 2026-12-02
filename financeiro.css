@@ -1590,3 +1590,50 @@ table.fin-table td {
 .wallet-card[data-action="open-wallet-detail"] {
   cursor: pointer;
 }
+
+#toastWrap {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: #231610;
+  color: #fffaf5;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 14px 30px -10px rgba(35, 22, 16, 0.5);
+  border: 1px solid rgba(255, 214, 184, 0.2);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.toast-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #18794e;
+  color: #fff;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.toast.toast-error .toast-ico {
+  background: #c6362c;
+}
+
+.toast.toast-out {
+  opacity: 0;
+  transform: translateY(6px);
+}

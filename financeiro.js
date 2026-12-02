@@ -290,14 +290,18 @@
     return DEFAULT_PHOTOS.travel;
   }
 
-  function toast(msg) {
+  function toast(msg, kind = 'success') {
     const wrap = document.getElementById('toastWrap');
     if (!wrap) return;
     const el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = msg;
+    el.className = `toast toast-${kind}`;
+    const badge = kind === 'error' ? '!' : '✓';
+    el.innerHTML = `<span class="toast-ico" aria-hidden="true">${badge}</span><span>${esc(msg)}</span>`;
     wrap.appendChild(el);
-    setTimeout(() => el.remove(), 3000);
+    setTimeout(() => {
+      el.classList.add('toast-out');
+      setTimeout(() => el.remove(), 220);
+    }, 3200);
   }
 
   function launchConfetti() {
@@ -779,12 +783,10 @@
     }
   }
 
-  function startServerPolling(ms = 20000) {
-    if (serverPollStarted) return;
+  function startServerPolling() {
+    // Polling automático em segundo plano desativado para evitar recarregamentos e sumiço de tela.
+    // A sincronização ocorre na abertura, a cada ação feita e pelo botão "Sincronizar agora".
     serverPollStarted = true;
-    setInterval(() => {
-      if (!document.hidden && ui.syncMode === 'server') void pullServerSync(false);
-    }, ms);
   }
 
   async function pullServerSync(forceRender = false) {
@@ -883,20 +885,6 @@
     ui.syncMode = 'offline';
     updateSyncBadge();
     if (!hasPendingEdits()) renderAll();
-    if (!localToken && window.location.protocol.startsWith('http')) {
-      setInterval(() => {
-        if (!document.hidden && ui.syncMode !== 'server') {
-          void pullServerSync(false).then((ok) => {
-            if (ok) {
-              ui.syncMode = 'server';
-              updateSyncBadge();
-              renderAll({ animate: false });
-              startServerPolling(20000);
-            }
-          });
-        }
-      }, 20000);
-    }
   }
 
   function startLocalSse() {
@@ -2000,10 +1988,13 @@
                   <div class="num" style="font-size:18px;font-weight:800;color:${
                     bal >= 0 ? 'var(--green)' : 'var(--red)'
                   }">${a.initialBalancePending ? 'Saldo não informado' : esc(fmtBrl(bal))}</div>
-                  <button type="button" class="link-btn" data-action="edit-bank" data-id="${esc(a.id)}">Editar</button>
-                  <button type="button" class="link-btn" style="font-size:11px;color:var(--muted)" data-action="delete-bank" data-id="${esc(
-                    a.id
-                  )}">Remover</button>
+                  <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:4px;flex-wrap:wrap">
+                    <button type="button" class="pill-count ok" style="font-size:11px;padding:3px 9px" data-action="open-bank-balance-modal" data-id="${esc(a.id)}">+ Saldo</button>
+                    <button type="button" class="link-btn" data-action="edit-bank" data-id="${esc(a.id)}">Editar</button>
+                    <button type="button" class="link-btn" style="font-size:11px;color:var(--muted)" data-action="delete-bank" data-id="${esc(
+                      a.id
+                    )}">Remover</button>
+                  </div>
                 </div>
               </div>
             `;
@@ -2768,9 +2759,10 @@
   }
 
   function openBankModal(existing = null) {
+    const isEdit = Boolean(existing && existing.id);
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <h3 class="serif-display" style="font-size:20px">Adicionar Conta Bancária</h3>
+        <h3 class="serif-display" style="font-size:20px">${isEdit ? 'Editar Conta Bancária' : 'Adicionar Conta Bancária'}</h3>
         <button type="button" data-action="close-modal">${ico('close', 16)}</button>
       </div>
       <form data-action="submit-bank" style="display:flex;flex-direction:column;gap:10px">
@@ -2808,7 +2800,40 @@
             <option value="voucher" ${existing?.accountType === 'voucher' ? 'selected' : ''}>Vale / Benefício</option>
           </select>
         </div>
-        <button type="submit" class="btn-primary" style="justify-content:center;margin-top:6px">Salvar Conta</button>
+        <button type="submit" class="btn-primary" style="justify-content:center;margin-top:6px">${isEdit ? 'Salvar Alterações' : 'Salvar Conta'}</button>
+      </form>
+    `);
+  }
+
+  function openBankBalanceModal(acc) {
+    if (!acc) return;
+    const curBal = getBankBalance(acc);
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 class="serif-display" style="font-size:20px">Atualizar Saldo</h3>
+        <button type="button" data-action="close-modal">${ico('close', 16)}</button>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px">
+        Conta: <strong>${esc(acc.name)}</strong> • Saldo atual: <strong class="num" style="color:var(--ink)">${esc(fmtBrl(curBal))}</strong>
+      </div>
+      <form data-action="submit-bank-balance" style="display:flex;flex-direction:column;gap:10px">
+        <input type="hidden" name="accountId" value="${esc(acc.id)}" />
+        <div>
+          <label class="field-label">O que deseja fazer?</label>
+          <select name="mode" class="input">
+            <option value="add">Adicionar ao saldo (+ R$)</option>
+            <option value="set">Definir saldo exato agora (R$)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Valor (R$)</label>
+          <input name="amount" type="number" step="0.01" required class="input" placeholder="Ex: 150,00" autofocus />
+        </div>
+        <div>
+          <label class="field-label">Descrição (opcional)</label>
+          <input name="title" class="input" placeholder="Ex: Depósito Pix, Ajuste de saldo..." />
+        </div>
+        <button type="submit" class="btn-primary" style="justify-content:center;margin-top:6px">Confirmar Saldo</button>
       </form>
     `);
   }
@@ -2981,6 +3006,8 @@
       openGoalModal();
     } else if (act === 'open-bank-modal') {
       openBankModal();
+    } else if (act === 'open-bank-balance-modal') {
+      openBankBalanceModal(appState.bankAccounts.find((item) => item.id === id));
     } else if (act === 'edit-bank') {
       openBankModal(appState.bankAccounts.find((item) => item.id === id));
     } else if (act === 'open-card-modal') {
@@ -3013,6 +3040,7 @@
       const bill = appState.recurringBills.find((b) => b.id === id);
       if (!window.confirm(`Excluir conta fixa "${bill?.title || 'esta conta'}"?`)) return;
       await dispatchAction('delete_bill', { id });
+      toast('Conta fixa excluída!');
     } else if (act === 'credit-salary') {
       await dispatchAction('toggle_fixed_income_credited', { id, monthKey: ui.monthKey });
       launchConfetti();
@@ -3021,16 +3049,20 @@
       const sal = appState.fixedIncomes.find((f) => f.id === id);
       if (!window.confirm(`Excluir renda fixa "${sal?.title || 'esta renda'}"?`)) return;
       await dispatchAction('delete_fixed_income', { id });
+      toast('Renda fixa excluída!');
     } else if (act === 'toggle-tx-paid') {
       await dispatchAction('toggle_transaction_paid', { id });
+      toast('Status do lançamento atualizado!');
     } else if (act === 'delete-tx') {
       const item = appState.transactions.find((t) => t.id === id);
       if (!window.confirm(`Excluir lançamento "${item?.title || 'este item'}"?`)) return;
       await dispatchAction('delete_transaction', { id });
+      toast('Lançamento excluído!');
     } else if (act === 'delete-bank') {
       const bank = appState.bankAccounts.find((a) => a.id === id);
       if (!window.confirm(`Excluir conta bancária "${bank?.name || 'esta conta'}"?`)) return;
       await dispatchAction('delete_bank', { id });
+      toast('Conta bancária removida!');
     } else if (act === 'pay-card') {
       await dispatchAction('pay_card_invoice', { cardId: id, monthKey: ui.monthKey });
       launchConfetti();
@@ -3039,6 +3071,7 @@
       const card = appState.creditCards.find((c) => c.id === id);
       if (!window.confirm(`Excluir cartão "${card?.name || 'este cartão'}"?`)) return;
       await dispatchAction('delete_card', { id });
+      toast('Cartão removido!');
     } else if (act === 'dep-goal') {
       const amt = Number(actEl.getAttribute('data-amt') || 100);
       await dispatchAction('contribute_goal', { id, deltaAmount: amt });
@@ -3056,6 +3089,7 @@
       const goal = appState.savingsGoals.find((g) => g.id === id);
       if (!window.confirm(`Excluir meta "${goal?.title || 'esta meta'}"?`)) return;
       await dispatchAction('delete_goal', { id });
+      toast('Meta excluída!');
     } else if (act === 'upload-person-photo') {
       const person = actEl.getAttribute('data-person') || 'casal';
       const dataUrl = await pickAndCompressPhoto(180, 180, 0.78);
@@ -3162,13 +3196,51 @@
       launchConfetti();
       toast('Meta criada!');
     } else if (act === 'submit-bank') {
+      const isEdit = Boolean(obj.id);
       await dispatchAction('save_bank', { ...obj, initialBalancePending: obj.initialBalance === '' });
       closeModal();
-      toast('Banco adicionado!');
+      toast(isEdit ? 'Saldo e conta atualizados!' : 'Banco adicionado!');
+    } else if (act === 'submit-bank-balance') {
+      const acc = appState.bankAccounts.find((a) => a.id === obj.accountId);
+      const val = Number(String(obj.amount || '').replace(',', '.'));
+      if (acc && !Number.isNaN(val)) {
+        if (obj.mode === 'set') {
+          const curBal = getBankBalance(acc);
+          const curInit = Number(acc.initialBalance ?? acc.balance ?? 0);
+          const newInit = Number((curInit + (val - curBal)).toFixed(2));
+          await dispatchAction('save_bank', {
+            id: acc.id,
+            bankKey: acc.bankKey,
+            name: acc.name,
+            accountType: acc.accountType,
+            owner: acc.owner,
+            initialBalance: newInit,
+            initialBalancePending: false,
+          });
+          closeModal();
+          toast(`Saldo de ${acc.name} atualizado para ${fmtBrl(val)}!`);
+        } else if (val > 0) {
+          await dispatchAction('add_transaction', {
+            title: String(obj.title || '').trim() || `Adição de saldo (${acc.name})`,
+            amount: val,
+            type: 'income',
+            category: 'Outros',
+            owner: acc.owner || 'eu',
+            paymentMethod: 'pix',
+            accountId: acc.id,
+            date: todayIso(),
+            paid: true,
+          });
+          closeModal();
+          launchConfetti();
+          toast(`+${fmtBrl(val)} adicionado em ${acc.name}!`);
+        }
+      }
     } else if (act === 'submit-card') {
+      const isEdit = Boolean(obj.id);
       await dispatchAction('save_card', { ...obj, limitPending: obj.limitAmount === '', closingPending: obj.closingDay === '' });
       closeModal();
-      toast('Cartão adicionado!');
+      toast(isEdit ? 'Cartão atualizado!' : 'Cartão adicionado!');
     } else if (act === 'submit-salary') {
       await dispatchAction('save_fixed_income', { ...obj, active: true });
       closeModal();
