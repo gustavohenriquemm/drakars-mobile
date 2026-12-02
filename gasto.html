@@ -332,12 +332,12 @@
 (() => {
   'use strict';
 
-  const CLOUD_STORAGE_KEY = 'drakars_finance_cloud_v1';
-  const COOKIE_CFG_KEY = 'nos_no_azul_cloud_v1';
-  const IDB_NAME = 'nos_azul_persist_db';
-  const CACHE_CFG_NAME = 'nos-azul-persist-cfg-v1';
   const AUTH_LOCAL_KEY = 'nos_no_azul_unlocked_v1';
   const DEFAULT_ACCESS_SHA256 = '19f800d3830135f6f454f4ae7c955b4550be49a5095d60cd6eb664fd762e93f8';
+
+  if (window.location.hash && window.location.hash.includes('gist=')) {
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch {}
+  }
 
   const BANK_COLORS = {
     nubank: '#820AD1', itau: '#EC7000', bradesco: '#CC092F', santander: '#EC0000',
@@ -405,136 +405,12 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  function saveCookieCfg(next) {
-    try {
-      document.cookie = `${COOKIE_CFG_KEY}=${encodeURIComponent(JSON.stringify(next))}; max-age=31536000; path=/; SameSite=Lax`;
-    } catch {}
-  }
-
-  function readCookieCfg() {
-    try {
-      const m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE_CFG_KEY + '=([^;]*)'));
-      if (m && m[1]) {
-        const parsed = JSON.parse(decodeURIComponent(m[1]));
-        if (parsed && parsed.gistId && parsed.token) return parsed;
-      }
-    } catch {}
-    return null;
-  }
-
-  function persistAsyncStores(next) {
-    saveCookieCfg(next);
-    try { localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(next)); } catch {}
-    try {
-      if (window.indexedDB) {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains('cfg')) db.createObjectStore('cfg');
-        };
-        req.onsuccess = () => {
-          try {
-            const tx = req.result.transaction('cfg', 'readwrite');
-            tx.objectStore('cfg').put(next, 'creds');
-          } catch {}
-        };
-      }
-    } catch {}
-    try {
-      if ('caches' in window) {
-        caches.open(CACHE_CFG_NAME).then((c) => c.put('/__nos_cfg', new Response(JSON.stringify(next)))).catch(() => undefined);
-      }
-    } catch {}
-  }
-
-  async function restoreAsyncCreds() {
-    let found = null;
-    try {
-      if (window.indexedDB) {
-        found = await new Promise((resolve) => {
-          const req = indexedDB.open(IDB_NAME, 1);
-          req.onupgradeneeded = () => {
-            if (!req.result.objectStoreNames.contains('cfg')) req.result.createObjectStore('cfg');
-          };
-          req.onerror = () => resolve(null);
-          req.onsuccess = () => {
-            try {
-              const tx = req.result.transaction('cfg', 'readonly');
-              const g = tx.objectStore('cfg').get('creds');
-              g.onsuccess = () => resolve(g.result && g.result.gistId && g.result.token ? g.result : null);
-              g.onerror = () => resolve(null);
-            } catch { resolve(null); }
-          };
-        });
-      }
-    } catch {}
-    if (!found && 'caches' in window) {
-      try {
-        const c = await caches.open(CACHE_CFG_NAME);
-        const res = await c.match('/__nos_cfg');
-        if (res) {
-          const p = await res.json();
-          if (p && p.gistId && p.token) found = p;
-        }
-      } catch {}
-    }
-    if (found) {
-      persistAsyncStores(found);
-      if (!window.location.hash.includes('gist=')) {
-        try {
-          history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(found.gistId)}&token=${encodeURIComponent(found.token)}`);
-        } catch {}
-      }
-    }
-    return found;
-  }
-
-  function readCreds() {
-    const rawHash = window.location.hash && window.location.hash.length > 1 ? window.location.hash.slice(1) : '';
-    const rawSearch = window.location.search && window.location.search.length > 1 ? window.location.search.slice(1) : '';
-    for (const src of [rawHash, rawSearch]) {
-      if (!src) continue;
-      const p = new URLSearchParams(src);
-      const gistId = (p.get('gist') || '').trim();
-      const token = (p.get('token') || '').trim();
-      if (gistId && token) {
-        const next = { gistId, token };
-        persistAsyncStores(next);
-        return next;
-      }
-    }
-    let saved = null;
-    try {
-      const ls = JSON.parse(localStorage.getItem(CLOUD_STORAGE_KEY) || 'null');
-      if (ls && ls.gistId && ls.token) saved = ls;
-    } catch {}
-    if (!saved) saved = readCookieCfg();
-    if (saved) {
-      persistAsyncStores(saved);
-      if (!window.location.hash.includes('gist=')) {
-        try {
-          history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(saved.gistId)}&token=${encodeURIComponent(saved.token)}`);
-        } catch {}
-      }
-      return saved;
-    }
-    return null;
-  }
-
   function updatePanelHref() {
     const link = document.getElementById('panelLink');
     if (!link) return;
-    const isDrakarsMirror = window.location.pathname.includes('drakars-mobile');
-    const targetPath = isDrakarsMirror ? './financeiro.html' : './';
-    const hash = window.location.hash && window.location.hash.includes('gist=')
-      ? window.location.hash
-      : creds
-        ? `#gist=${encodeURIComponent(creds.gistId)}&token=${encodeURIComponent(creds.token)}`
-        : '';
-    link.setAttribute('href', targetPath + hash);
+    link.setAttribute('href', './');
   }
 
-  let creds = readCreds();
   let syncData = null;
   let pm = 'credit';
   let selectedTarget = '';
@@ -560,21 +436,17 @@
     }
   }
 
-  async function pullGist() {
-    if (!creds) return;
+  async function pullState() {
     try {
-      const r = await fetch('https://api.github.com/gists/' + creds.gistId, {
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: 'Bearer ' + creds.token,
-        },
-      });
+      const r = await fetch('/api/sync', { cache: 'no-store' });
+      if (r.status === 401) {
+        document.getElementById('authGate')?.classList.remove('hidden');
+        return;
+      }
       if (!r.ok) return;
-      const g = await r.json();
-      const raw = g.files && g.files['drakars-sync.json'] && g.files['drakars-sync.json'].content;
-      if (raw) {
-        syncData = JSON.parse(raw);
+      const j = await r.json();
+      if (j && j.configured && j.state) {
+        syncData = j.state;
         if (syncData.financeBrandName) {
           const el = document.getElementById('brandHeading');
           if (el) el.textContent = syncData.financeBrandName;
@@ -587,7 +459,7 @@
 
   async function submitExpense(e) {
     e.preventDefault();
-    if (!creds || saving) return;
+    if (saving) return;
     const amtRaw = String(document.getElementById('amtInp')?.value || '').replace(',', '.');
     const amount = parseFloat(amtRaw);
     if (isNaN(amount) || amount <= 0) {
@@ -605,16 +477,16 @@
     saving = true;
     render();
     try {
-      const rGet = await fetch('https://api.github.com/gists/' + creds.gistId, {
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: 'Bearer ' + creds.token,
-        },
-      });
+      const rGet = await fetch('/api/sync', { cache: 'no-store' });
+      if (rGet.status === 401) {
+        document.getElementById('authGate')?.classList.remove('hidden');
+        saving = false;
+        render();
+        return;
+      }
       if (!rGet.ok) throw new Error('HTTP ' + rGet.status);
       const g = await rGet.json();
-      const fresh = JSON.parse((g.files && g.files['drakars-sync.json'] && g.files['drakars-sync.json'].content) || '{}');
+      const fresh = (g && g.state) || {};
       fresh.transactions = Array.isArray(fresh.transactions) ? fresh.transactions : [];
       fresh.pendingMobileOps = Array.isArray(fresh.pendingMobileOps) ? fresh.pendingMobileOps : [];
 
@@ -688,16 +560,10 @@
       });
       fresh.updatedAt = Date.now();
 
-      const rPatch = await fetch('https://api.github.com/gists/' + creds.gistId, {
-        method: 'PATCH',
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: 'Bearer ' + creds.token,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          files: { 'drakars-sync.json': { content: JSON.stringify(fresh, null, 2) } },
-        }),
+      const rPatch = await fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ state: fresh }),
       });
       if (!rPatch.ok) throw new Error('HTTP ' + rPatch.status);
       syncData = fresh;
@@ -713,17 +579,6 @@
   function render() {
     const root = document.getElementById('root');
     if (!root || !unlocked) return;
-
-    if (!creds) {
-      root.innerHTML = `
-        <div class="card">
-          <div class="lbl">Nuvem não conectada</div>
-          <p style="font-size:13.5px;line-height:1.5;color:var(--ink-soft)">
-            Abra o link do <b>Nós no Azul</b> enviado pelo painel (ele já vem com as credenciais na URL) para sincronizar seus cartões e contas aqui.
-          </p>
-        </div>`;
-      return;
-    }
 
     if (savedInfo) {
       const panelUrl = document.getElementById('panelLink')?.getAttribute('href') || './';
@@ -893,15 +748,8 @@
   async function enterUnlocked() {
     unlocked = true;
     document.getElementById('authGate')?.classList.add('hidden');
-    if (!creds) {
-      const restored = await restoreAsyncCreds();
-      if (restored) {
-        creds = restored;
-        updatePanelHref();
-      }
-    }
     render();
-    pullGist();
+    pullState();
   }
 
   async function boot() {

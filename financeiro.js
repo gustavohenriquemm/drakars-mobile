@@ -1,13 +1,8 @@
 (() => {
   'use strict';
 
-  const CLOUD_STORAGE_KEY = 'drakars_finance_cloud_v1';
   const OFFLINE_STORAGE_KEY = 'drakars_finance_local_fallback_v1';
-  const COOKIE_CLOUD_KEY = 'nos_no_azul_cloud_v1';
-  const IDB_CLOUD_NAME = 'nos_azul_persist_db';
-  const CACHE_CLOUD_NAME = 'nos-azul-persist-cfg-v1';
-  let hasExplicitUrlCreds = false;
-  let cloudPollStarted = false;
+  let serverPollStarted = false;
 
   const DEFAULT_PHOTOS = {
     his: './assets/finance/avatar-ele.jpg',
@@ -117,10 +112,9 @@
     tab: 'dashboard',
     scope: 'casal', // 'casal' | 'eu' | 'esposa'
     monthKey: currentMonthKey(),
-    syncMode: 'offline', // 'local' | 'server' | 'cloud' | 'offline'
-    syncError: '', // '' | 'auth' | 'network'
+    syncMode: 'offline', // 'local' | 'server' | 'offline'
+    syncError: '',
     syncErrorDetail: '',
-    cloudCreds: loadCloudCreds(),
     search: '',
     txFilterType: 'all',
     txFilterOwner: 'all',
@@ -419,12 +413,19 @@
     });
   }
 
-  // -------------------- Sync Engine (Local / Cloud / Offline) --------------------
+  // -------------------- Sync Engine (Local / Supabase Server / Offline) --------------------
   let inFlightActions = 0;
   let lastLocalMutationAt = 0;
   let viewDraftDirty = false;
   let drawerDraftDirty = false;
   let localRefreshTimer = null;
+
+  // Strip legacy #gist=...&token=... hashes from old bookmarks so the URL stays clean.
+  if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('gist=')) {
+    try {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {}
+  }
 
   // Do not replace the DOM or its backing state while someone is editing.
   function hasPendingEdits() {
@@ -451,159 +452,6 @@
   }
   document.addEventListener('input', trackDraft, true);
   document.addEventListener('change', trackDraft, true);
-
-  function saveCloudCookie(creds) {
-    try {
-      document.cookie = `${COOKIE_CLOUD_KEY}=${encodeURIComponent(JSON.stringify(creds))}; max-age=31536000; path=/; SameSite=Lax`;
-    } catch {}
-  }
-
-  function readCloudCookie() {
-    try {
-      const m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE_CLOUD_KEY + '=([^;]*)'));
-      if (m && m[1]) {
-        const parsed = JSON.parse(decodeURIComponent(m[1]));
-        if (parsed && parsed.gistId && parsed.token) return parsed;
-      }
-    } catch {}
-    return null;
-  }
-
-  function injectDynamicManifest(creds) {
-    try {
-      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
-      if (isIos || !window.location.protocol.startsWith('http')) return;
-      const hash = creds ? `#gist=${encodeURIComponent(creds.gistId)}&token=${encodeURIComponent(creds.token)}` : '';
-      const startUrl = `${window.location.origin}${window.location.pathname}${hash}`;
-      const manifest = {
-        name: 'Nós no Azul',
-        short_name: 'Nós no Azul',
-        start_url: startUrl,
-        scope: './',
-        display: 'standalone',
-        background_color: '#FAF5F0',
-        theme_color: '#7B2C1B',
-        icons: [{ src: `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}icon.svg`, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
-      };
-      let link = document.querySelector('link[rel="manifest"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.setAttribute('rel', 'manifest');
-        document.head.appendChild(link);
-      }
-      link.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest)));
-    } catch {}
-  }
-
-  function persistCloudCredsAll(creds) {
-    if (!creds || !creds.gistId || !creds.token) return;
-    try { localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(creds)); } catch {}
-    saveCloudCookie(creds);
-    injectDynamicManifest(creds);
-    try {
-      if (window.indexedDB) {
-        const req = indexedDB.open(IDB_CLOUD_NAME, 1);
-        req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains('cfg')) req.result.createObjectStore('cfg');
-        };
-        req.onsuccess = () => {
-          try {
-            const tx = req.result.transaction('cfg', 'readwrite');
-            tx.objectStore('cfg').put(creds, 'creds');
-          } catch {}
-        };
-      }
-    } catch {}
-    try {
-      if ('caches' in window) {
-        caches.open(CACHE_CLOUD_NAME).then((c) => c.put('/__nos_cfg', new Response(JSON.stringify(creds)))).catch(() => undefined);
-      }
-    } catch {}
-  }
-
-  async function restoreCloudCredsAsync() {
-    let found = null;
-    try {
-      if (window.indexedDB) {
-        found = await new Promise((resolve) => {
-          const req = indexedDB.open(IDB_CLOUD_NAME, 1);
-          req.onupgradeneeded = () => {
-            if (!req.result.objectStoreNames.contains('cfg')) req.result.createObjectStore('cfg');
-          };
-          req.onerror = () => resolve(null);
-          req.onsuccess = () => {
-            try {
-              const tx = req.result.transaction('cfg', 'readonly');
-              const g = tx.objectStore('cfg').get('creds');
-              g.onsuccess = () => resolve(g.result && g.result.gistId && g.result.token ? g.result : null);
-              g.onerror = () => resolve(null);
-            } catch { resolve(null); }
-          };
-        });
-      }
-    } catch {}
-    if (!found && 'caches' in window) {
-      try {
-        const c = await caches.open(CACHE_CLOUD_NAME);
-        const res = await c.match('/__nos_cfg');
-        if (res) {
-          const p = await res.json();
-          if (p && p.gistId && p.token) found = p;
-        }
-      } catch {}
-    }
-    if (found) {
-      persistCloudCredsAll(found);
-      if (!window.location.hash.includes('gist=')) {
-        try {
-          history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(found.gistId)}&token=${encodeURIComponent(found.token)}`);
-        } catch {}
-      }
-    }
-    return found;
-  }
-
-  function loadCloudCreds() {
-    const hash = window.location.hash.replace(/^#/, '');
-    const search = window.location.search.replace(/^\?/, '');
-    for (const raw of [hash, search]) {
-      if (!raw) continue;
-      const hp = new URLSearchParams(raw);
-      const gistId = (hp.get('gist') || '').trim();
-      const token = (hp.get('token') || '').trim();
-      if (gistId && token) {
-        hasExplicitUrlCreds = true;
-        const creds = { gistId, token };
-        persistCloudCredsAll(creds);
-        return creds;
-      }
-    }
-    let saved = null;
-    try {
-      const ls = JSON.parse(localStorage.getItem(CLOUD_STORAGE_KEY) || 'null');
-      if (ls && ls.gistId && ls.token) saved = ls;
-    } catch {}
-    if (!saved) saved = readCloudCookie();
-    if (saved) {
-      persistCloudCredsAll(saved);
-      if (!window.location.hash.includes('gist=')) {
-        try {
-          history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(saved.gistId)}&token=${encodeURIComponent(saved.token)}`);
-        } catch {}
-      }
-      return saved;
-    }
-    return null;
-  }
-
-  function ghHeaders(token) {
-    return {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'X-GitHub-Api-Version': '2022-11-28',
-    };
-  }
 
   function normalizeState(raw) {
     const base = createStarterState();
@@ -842,11 +690,11 @@
     }
   }
 
-  function startCloudPolling(ms = 12000) {
-    if (cloudPollStarted) return;
-    cloudPollStarted = true;
+  function startServerPolling(ms = 12000) {
+    if (serverPollStarted) return;
+    serverPollStarted = true;
     setInterval(() => {
-      if (!document.hidden && ui.cloudCreds) void pullCloudGist(false);
+      if (!document.hidden && ui.syncMode === 'server') void pullServerSync(false);
     }, ms);
   }
 
@@ -857,12 +705,13 @@
     try {
       const res = await fetch('/api/sync', { cache: 'no-store' });
       if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        if (res.status === 502 || res.status === 401) {
-          ui.syncError = 'auth';
-          ui.syncErrorDetail = errJson?.error
-            ? `Servidor Vercel: ${errJson.error}`
-            : `Servidor Vercel: HTTP ${res.status}`;
+        if (res.status === 401) {
+          ui.syncError = 'session';
+          ui.syncErrorDetail = 'Sessão expirada — entre com sua senha novamente.';
+          updateSyncBadge();
+        } else {
+          ui.syncError = 'network';
+          ui.syncErrorDetail = `HTTP ${res.status}`;
           updateSyncBadge();
         }
         return false;
@@ -900,21 +749,6 @@
       } catch {}
     }
 
-    // Priority 1: Explicit Drakars pairing URL (#gist=...&token=...) heals expired Vercel tokens immediately
-    if (hasExplicitUrlCreds && ui.cloudCreds) {
-      injectDynamicManifest(ui.cloudCreds);
-      const ok = !hasPendingEdits() && await pullCloudGist(true);
-      if (ok) {
-        ui.syncMode = 'cloud';
-        ui.syncError = '';
-        ui.syncErrorDetail = '';
-        updateSyncBadge();
-        renderAll();
-        startCloudPolling(12000);
-        return;
-      }
-    }
-
     if (!localToken && window.location.protocol.startsWith('http')) {
       try {
         const res = await fetch('/api/sync', { cache: 'no-store' });
@@ -931,49 +765,20 @@
             ui.syncErrorDetail = '';
             updateSyncBadge();
             if (!defer) renderAll();
-            setInterval(() => {
-              if (!document.hidden) void pullServerSync(false);
-            }, 12000);
+            startServerPolling(12000);
             return;
           }
+        } else if (res.status === 401) {
+          ui.syncError = 'session';
+          ui.syncErrorDetail = 'Faça login novamente para sincronizar.';
         } else {
-          const errJson = await res.json().catch(() => ({}));
-          if (res.status === 502 || res.status === 401) {
-            ui.syncError = 'auth';
-            ui.syncErrorDetail = errJson?.error
-              ? `Servidor Vercel: ${errJson.error}`
-              : `Servidor Vercel: HTTP ${res.status}`;
-          }
+          ui.syncError = 'network';
+          ui.syncErrorDetail = `HTTP ${res.status}`;
         }
-      } catch {}
-    }
-
-    if (!ui.cloudCreds) {
-      ui.cloudCreds = await restoreCloudCredsAsync();
-    }
-
-    if (ui.cloudCreds) {
-      injectDynamicManifest(ui.cloudCreds);
-      const ok = !hasPendingEdits() && await pullCloudGist(true);
-      if (ok) {
-        ui.syncMode = 'cloud';
-        ui.syncError = '';
-        ui.syncErrorDetail = '';
-        updateSyncBadge();
-        renderAll();
-        startCloudPolling(12000);
-        return;
+      } catch {
+        ui.syncError = 'network';
+        ui.syncErrorDetail = 'Sem conexão com o servidor.';
       }
-      // Keep cloud mode active with local cache and keep retrying automatically
-      try {
-        const saved = JSON.parse(localStorage.getItem(OFFLINE_STORAGE_KEY) || 'null');
-        if (saved && !hasPendingEdits()) appState = normalizeState(saved);
-      } catch {}
-      ui.syncMode = 'cloud';
-      updateSyncBadge();
-      if (!hasPendingEdits()) renderAll();
-      startCloudPolling(15000);
-      return;
     }
 
     try {
@@ -983,24 +788,21 @@
     ui.syncMode = 'offline';
     updateSyncBadge();
     if (!hasPendingEdits()) renderAll();
-  }
-
-  window.addEventListener('hashchange', async () => {
-    const nextCreds = loadCloudCreds();
-    if (!nextCreds) return;
-    ui.cloudCreds = nextCreds;
-    persistCloudCredsAll(nextCreds);
-    const ok = await pullCloudGist(true, true);
-    if (ok) {
-      ui.syncMode = 'cloud';
-      ui.syncError = '';
-      ui.syncErrorDetail = '';
-      updateSyncBadge();
-      renderAll();
-      startCloudPolling(12000);
-      toast('Sincronizado com o Drakars!');
+    if (!localToken && window.location.protocol.startsWith('http')) {
+      setInterval(() => {
+        if (!document.hidden && ui.syncMode !== 'server') {
+          void pullServerSync(false).then((ok) => {
+            if (ok) {
+              ui.syncMode = 'server';
+              updateSyncBadge();
+              renderAll();
+              startServerPolling(12000);
+            }
+          });
+        }
+      }, 12000);
     }
-  });
+  }
 
   function startLocalSse() {
     if (!localToken || typeof EventSource === 'undefined') return;
@@ -1025,42 +827,6 @@
     };
     es.addEventListener('update', refreshLocal);
     if (hasPendingEdits()) void refreshLocal();
-  }
-
-  async function pullCloudGist(forceRender = false, allowDraft = false) {
-    if (!ui.cloudCreds) return false;
-    if (!forceRender && !canApplyRemoteUpdate()) {
-      return false;
-    }
-    try {
-      const res = await fetch(`https://api.github.com/gists/${ui.cloudCreds.gistId}`, {
-        cache: 'no-store',
-        headers: ghHeaders(ui.cloudCreds.token),
-      });
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403 || res.status === 404) {
-          ui.syncError = 'auth';
-          ui.syncErrorDetail = `GitHub ${res.status}`;
-          updateSyncBadge();
-        }
-        return false;
-      }
-      const gist = await res.json();
-      const content = gist.files && gist.files['drakars-sync.json'] && gist.files['drakars-sync.json'].content;
-      if (!content) return false;
-      if ((!forceRender && !canApplyRemoteUpdate()) || (forceRender && !allowDraft && hasPendingEdits())) {
-        return false;
-      }
-      const parsed = JSON.parse(content);
-      ui.syncError = '';
-      ui.syncErrorDetail = '';
-      appState = normalizeState(parsed);
-      try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
-      if (!forceRender) renderAll();
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   async function dispatchAction(type, payload = {}) {
@@ -1100,7 +866,7 @@
     try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
     renderAll();
 
-    if (ui.syncMode === 'server') {
+    if (ui.syncMode === 'server' || (window.location.protocol.startsWith('http') && ui.syncMode !== 'local')) {
       inFlightActions += 1;
       try {
         const gRes = await fetch('/api/sync', { cache: 'no-store' });
@@ -1112,41 +878,16 @@
           pending.push({ id: uid(), type, payload: opPayload, createdAt: Date.now() });
           curJson.pendingMobileOps = pending;
           curJson.updatedAt = Date.now();
-          await fetch('/api/sync', {
+          const saveRes = await fetch('/api/sync', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ state: curJson }),
           });
-          lastLocalMutationAt = Date.now();
-        }
-      } catch {
-        toast('Salvo localmente; sincronizará ao reconectar.');
-      } finally {
-        inFlightActions = Math.max(0, inFlightActions - 1);
-      }
-    } else if (ui.syncMode === 'cloud' && ui.cloudCreds) {
-      inFlightActions += 1;
-      try {
-        const getRes = await fetch(`https://api.github.com/gists/${ui.cloudCreds.gistId}`, {
-          cache: 'no-store',
-          headers: ghHeaders(ui.cloudCreds.token),
-        });
-        if (getRes.ok) {
-          const gist = await getRes.json();
-          const curRaw = gist.files?.['drakars-sync.json']?.content || '{}';
-          const curJson = JSON.parse(curRaw);
-          applyOpToState(curJson, type, opPayload);
-          const pending = Array.isArray(curJson.pendingMobileOps) ? curJson.pendingMobileOps : [];
-          pending.push({ id: uid(), type, payload: opPayload, createdAt: Date.now() });
-          curJson.pendingMobileOps = pending;
-          curJson.updatedAt = Date.now();
-          await fetch(`https://api.github.com/gists/${ui.cloudCreds.gistId}`, {
-            method: 'PATCH',
-            headers: ghHeaders(ui.cloudCreds.token),
-            body: JSON.stringify({
-              files: { 'drakars-sync.json': { content: JSON.stringify(curJson, null, 2) } },
-            }),
-          });
+          if (!saveRes.ok) throw new Error('HTTP ' + saveRes.status);
+          ui.syncMode = 'server';
+          ui.syncError = '';
+          ui.syncErrorDetail = '';
+          updateSyncBadge();
           lastLocalMutationAt = Date.now();
         }
       } catch {
@@ -1163,17 +904,17 @@
     const txt = document.getElementById('syncText');
     if (!dot || !txt) return;
     dot.className = 'sync-dot';
-    if (ui.syncError === 'auth') {
-      dot.classList.add('offline');
-      txt.textContent = 'Token expirado — reconecte';
-    } else if (ui.syncMode === 'local') {
+    if (ui.syncMode === 'local') {
       txt.textContent = 'Conectado ao PC';
-    } else if (ui.syncMode === 'server' || ui.syncMode === 'cloud') {
+    } else if (ui.syncMode === 'server') {
       dot.classList.add('cloud');
-      txt.textContent = 'Sincronizado via Nuvem';
+      txt.textContent = 'Sincronizado na Nuvem';
+    } else if (ui.syncError === 'session') {
+      dot.classList.add('offline');
+      txt.textContent = 'Sessão expirada';
     } else {
       dot.classList.add('offline');
-      txt.textContent = 'Modo Navegador Local';
+      txt.textContent = 'Reconectando...';
     }
   }
 
@@ -1805,20 +1546,21 @@
       : `<div style="padding:12px 0;color:var(--muted);font-size:12.5px">Sem vencimentos ou eventos neste mês.</div>`;
 
     const syncAlertHtml =
-      ui.syncError === 'auth' || ui.syncMode === 'offline'
+      ui.syncError === 'session'
         ? `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #F59E0B;background:#FFFBEB">
             <div style="font-size:12.5px;color:#78350F;line-height:1.45">
-              <strong>${
-                ui.syncError === 'auth'
-                  ? 'Sincronização com o Gist bloqueada ou token expirado.'
-                  : 'Navegador ainda não pareado com o Gist do Drakars.'
-              }</strong>
-              ${ui.syncErrorDetail ? `<span>(${esc(ui.syncErrorDetail)})</span> ` : ''}
-              Abra pelo botão <strong>Abrir Nós no Azul</strong> no Drakars ou cole o link do Drakars em Configurações.
+              <strong>Sessão expirada.</strong> Entre novamente com sua senha para atualizar seus dados da nuvem.
             </div>
-            <button type="button" class="btn-primary" style="padding:7px 14px;font-size:12px" data-nav="settings">Conectar Nuvem →</button>
+            <button type="button" class="btn-primary" style="padding:7px 14px;font-size:12px" data-action="retry-sync">Atualizar agora</button>
           </div>`
-        : '';
+        : ui.syncMode === 'offline' && window.location.protocol.startsWith('http')
+          ? `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #F59E0B;background:#FFFBEB">
+              <div style="font-size:12.5px;color:#78350F;line-height:1.45">
+                <strong>Reconectando ao servidor do Nós no Azul...</strong> ${ui.syncErrorDetail ? `(${esc(ui.syncErrorDetail)})` : ''}
+              </div>
+              <button type="button" class="btn-primary" style="padding:7px 14px;font-size:12px" data-action="retry-sync">Tentar agora</button>
+            </div>`
+          : '';
 
     return `
       <div class="view-enter" style="display:flex;flex-direction:column;gap:18px">
@@ -2450,31 +2192,15 @@
     const hisName = appState.userName || 'Você';
     const herName = appState.partnerName || 'Esposa';
     const brand = appState.financeBrandName || 'Nós no Azul';
-    const credHash = ui.cloudCreds
-      ? `#gist=${encodeURIComponent(ui.cloudCreds.gistId)}&token=${encodeURIComponent(
-          ui.cloudCreds.token
-        )}`
-      : '';
     const httpBaseUrl = window.location.protocol.startsWith('http')
       ? `${window.location.origin}${window.location.pathname}`
-      : '';
+      : 'https://nos-no-azul-ecru.vercel.app/';
     const httpDirUrl = window.location.protocol.startsWith('http')
       ? `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}`
-      : '';
+      : 'https://nos-no-azul-ecru.vercel.app/';
 
-    const shareLink = appState.cloudFinanceUrl
-      ? credHash && !appState.cloudFinanceUrl.includes('#gist=')
-        ? `${appState.cloudFinanceUrl.split('#')[0]}${credHash}`
-        : appState.cloudFinanceUrl
-      : httpBaseUrl
-        ? `${httpBaseUrl}${credHash}`
-        : '';
-
-    const quickTapLink = httpDirUrl
-      ? `${httpDirUrl}gasto.html${credHash}`
-      : appState.cloudFinanceUrl
-        ? `${appState.cloudFinanceUrl.split('#')[0].replace(/\/(financeiro\.html)?$/, '')}/gasto.html${credHash}`
-        : '';
+    const shareLink = httpBaseUrl;
+    const quickTapLink = `${httpDirUrl}gasto.html`;
 
     return `
       <div class="view-enter grid-2">
@@ -2522,63 +2248,39 @@
         </div>
 
         <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <div class="card-title">${icoBadge('cloud')}<span>App do Casal, Nuvem &amp; 2 Toques Atrás</span></div>
+          <div class="card-title">${icoBadge('cloud')}<span>App do Casal, Nuvem &amp; Gasto Rápido</span></div>
           <p style="font-size:13px;color:var(--muted);line-height:1.5">
             Modo atual: <strong>${esc(
-              ui.syncError === 'auth'
-                ? `Token expirado / erro de nuvem (${ui.syncErrorDetail || 'reconecte'})`
-                : ui.syncMode === 'local'
-                  ? 'Conectado ao PC'
-                  : ui.syncMode === 'server'
-                    ? 'Conectado ao Servidor (Vercel)'
-                    : ui.syncMode === 'cloud'
-                      ? 'Conectado à Nuvem do Casal'
-                      : 'Navegador Local (não pareado)'
+              ui.syncMode === 'local'
+                ? 'Conectado ao PC'
+                : ui.syncMode === 'server'
+                  ? 'Conectado na Nuvem (automático)'
+                  : 'Reconectando...'
             )}</strong>
           </p>
-          ${
-            shareLink
-              ? `<div>
-                  <label class="field-label">Link do Nós no Azul (para celular e esposa)</label>
-                  <div style="display:flex;gap:8px">
-                    <input id="shareUrlBox" class="input" readonly value="${esc(shareLink)}" />
-                    <button type="button" class="btn-primary" data-action="copy-share-link">Copiar</button>
-                  </div>
-                </div>`
-              : ''
-          }
-          ${
-            quickTapLink
-              ? `<div style="border-top:1px dashed var(--border);padding-top:12px">
-                  <label class="field-label">Atalho 2 Toques Atrás (Gasto Rápido no Celular)</label>
-                  <div style="display:flex;gap:8px;margin-bottom:8px">
-                    <input id="quickTapUrlBox" class="input" readonly value="${esc(quickTapLink)}" />
-                    <button type="button" class="btn-primary" data-action="copy-quick-tap-link">Copiar</button>
-                  </div>
-                  <p style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:8px">
-                    <strong>iPhone:</strong> Atalhos → Abrir URLs (cole esse link) → Ajustes → Acessibilidade → Toque → Toque Atrás → Tocar Duas Vezes.<br />
-                    <strong>Android:</strong> Good Lock (RegiStar) ou Toque Rápido apontando para esse link.
-                  </p>
-                  <a class="btn-secondary" href="./gasto.html${esc(credHash)}" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">
-                    ${ico('card', 14)}<span>Testar Gasto Rápido agora</span>
-                  </a>
-                </div>`
-              : ''
-          }
-          <div style="border-top:1px dashed var(--border);padding-top:12px">
-            <label class="field-label">Colar Link Completo do Drakars (conecta com 1 clique)</label>
-            <div style="display:flex;gap:8px;margin-bottom:10px">
-              <input id="cfgFullLinkInp" class="input" placeholder="https://nos-no-azul-ecru.vercel.app/#gist=...&token=..." />
-              <button type="button" class="btn-primary" data-action="paste-cloud-link">Conectar</button>
+          <div>
+            <label class="field-label">Link do Nós no Azul (para celular e esposa)</label>
+            <div style="display:flex;gap:8px">
+              <input id="shareUrlBox" class="input" readonly value="${esc(shareLink)}" />
+              <button type="button" class="btn-primary" data-action="copy-share-link">Copiar</button>
             </div>
-            <label class="field-label">Ou conectar manualmente via GitHub Gist</label>
-            <input id="cfgGistInp" class="input" style="margin-bottom:8px" placeholder="Gist ID" value="${esc(
-              ui.cloudCreds?.gistId || ''
-            )}" />
-            <input id="cfgTokInp" class="input" style="margin-bottom:8px" type="password" placeholder="GitHub Token (gist)" value="${esc(
-              ui.cloudCreds?.token || ''
-            )}" />
-            <button type="button" class="btn-secondary" data-action="connect-cloud">Conectar à Nuvem</button>
+          </div>
+          <div style="border-top:1px dashed var(--border);padding-top:12px">
+            <label class="field-label">Atalho 2 Toques Atrás (Gasto Rápido no Celular)</label>
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <input id="quickTapUrlBox" class="input" readonly value="${esc(quickTapLink)}" />
+              <button type="button" class="btn-primary" data-action="copy-quick-tap-link">Copiar</button>
+            </div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:8px">
+              <strong>iPhone:</strong> Atalhos → Abrir URLs (cole esse link) → Ajustes → Acessibilidade → Toque → Toque Atrás → Tocar Duas Vezes.<br />
+              <strong>Android:</strong> Good Lock (RegiStar) ou Toque Rápido apontando para esse link.
+            </p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <a class="btn-secondary" href="./gasto.html" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">
+                ${ico('card', 14)}<span>Testar Gasto Rápido agora</span>
+              </a>
+              <button type="button" class="btn-secondary" data-action="retry-sync">Sincronizar agora</button>
+            </div>
           </div>
         </div>
       </div>
@@ -3101,59 +2803,18 @@
         await navigator.clipboard.writeText(box.value);
         toast('Link 2 Toques Atrás copiado!');
       }
-    } else if (act === 'paste-cloud-link') {
-      const rawUrl = document.getElementById('cfgFullLinkInp')?.value?.trim() || '';
-      if (!rawUrl) return toast('Cole o link gerado pelo Drakars.');
-      let gistId = '';
-      let token = '';
-      try {
-        const hashIdx = rawUrl.indexOf('#');
-        const qIdx = rawUrl.indexOf('?');
-        const part = hashIdx >= 0 ? rawUrl.slice(hashIdx + 1) : qIdx >= 0 ? rawUrl.slice(qIdx + 1) : rawUrl;
-        const params = new URLSearchParams(part);
-        gistId = (params.get('gist') || '').trim();
-        token = (params.get('token') || '').trim();
-      } catch {}
-      if (!gistId || !token) return toast('Link inválido: faltando #gist= e &token=.');
-      ui.cloudCreds = { gistId, token };
-      persistCloudCredsAll(ui.cloudCreds);
-      try {
-        history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(gistId)}&token=${encodeURIComponent(token)}`);
-      } catch {}
-      const ok = await pullCloudGist(true, true);
+    } else if (act === 'retry-sync') {
+      const ok = await pullServerSync(true);
       if (ok) {
-        viewDraftDirty = false;
-        ui.syncMode = 'cloud';
+        ui.syncMode = 'server';
         ui.syncError = '';
         ui.syncErrorDetail = '';
         updateSyncBadge();
-        startCloudPolling(12000);
+        startServerPolling(12000);
         renderAll();
-        toast('Conectado ao Gist na nuvem!');
+        toast('Sincronizado com a nuvem!');
       } else {
-        toast('Não foi possível ler esse Gist. Verifique o link/token.');
-      }
-    } else if (act === 'connect-cloud') {
-      const gistId = document.getElementById('cfgGistInp')?.value?.trim() || '';
-      const token = document.getElementById('cfgTokInp')?.value?.trim() || '';
-      if (!gistId || !token) return toast('Preencha o Gist ID e o Token.');
-      ui.cloudCreds = { gistId, token };
-      persistCloudCredsAll(ui.cloudCreds);
-      try {
-        history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(gistId)}&token=${encodeURIComponent(token)}`);
-      } catch {}
-      const ok = await pullCloudGist(true, true);
-      if (ok) {
-        viewDraftDirty = false;
-        ui.syncMode = 'cloud';
-        ui.syncError = '';
-        ui.syncErrorDetail = '';
-        updateSyncBadge();
-        startCloudPolling(12000);
-        renderAll();
-        toast('Conectado ao Gist na nuvem!');
-      } else {
-        toast('Não foi possível ler esse Gist. Verifique ID e Token.');
+        toast('Não foi possível sincronizar agora. Verifique se está logado.');
       }
     }
   });

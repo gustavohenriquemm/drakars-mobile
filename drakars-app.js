@@ -1113,8 +1113,8 @@ function renderMain() {
             </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
-            <a class="mini-cta" style="background:rgba(244,63,94,.24);color:#FECDD3" data-keep-hash href="${esc(getNosNoAzulBase(d))}/">Espelho ↗</a>
-            <a class="mini-cta" data-keep-hash href="${esc(getNosNoAzulBase(d))}/gasto.html">+ Gasto</a>
+            <a class="mini-cta" style="background:rgba(244,63,94,.24);color:#FECDD3" href="${esc(getNosNoAzulBase(d))}/">Espelho ↗</a>
+            <a class="mini-cta" href="${esc(getNosNoAzulBase(d))}/gasto.html">+ Gasto</a>
           </div>
         </div>
         <div class="dash-card" onclick="setSubTab('calendar')" style="cursor:pointer">
@@ -1729,8 +1729,8 @@ function renderMain() {
     bodyHtml = `
       <div class="view-hdr"><div><div class="view-title">💰 Nós no Azul (${month})</div><div class="view-sub">Você &amp; ${esc(partner)} • Gestão do casal</div></div></div>
       <div style="display:flex;gap:8px;margin-bottom:10px">
-        <a class="btn-go btn-rose" style="flex:1" data-keep-hash href="${esc(getNosNoAzulBase(d))}/gasto.html">💸 Lançar Gasto</a>
-        <a class="btn-go" style="flex:1;background:#1D2128;color:#fff;border:1px solid rgba(255,255,255,.15)" data-keep-hash href="${esc(getNosNoAzulBase(d))}/">📊 Nós no Azul Completo ↗</a>
+        <a class="btn-go btn-rose" style="flex:1" href="${esc(getNosNoAzulBase(d))}/gasto.html">💸 Lançar Gasto</a>
+        <a class="btn-go" style="flex:1;background:#1D2128;color:#fff;border:1px solid rgba(255,255,255,.15)" href="${esc(getNosNoAzulBase(d))}/">📊 Nós no Azul Completo ↗</a>
       </div>
       <div class="kpi-grid">
         <div class="kpi-box"><div class="kpi-lbl">Entradas</div><div class="kpi-val" style="color:#9AF549">${fmtBrl(inc)}</div></div>
