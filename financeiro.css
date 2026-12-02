@@ -1579,3 +1579,14 @@ table.fin-table td {
 .lock-btn:hover {
   background: rgba(255, 246, 240, 0.18);
 }
+
+.svg-ico,
+.svg-ico *,
+.icon-badge,
+.icon-badge * {
+  pointer-events: none;
+}
+
+.wallet-card[data-action="open-wallet-detail"] {
+  cursor: pointer;
+}

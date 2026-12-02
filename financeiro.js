@@ -419,6 +419,9 @@
   let viewDraftDirty = false;
   let drawerDraftDirty = false;
   let localRefreshTimer = null;
+  let serverWriteQueue = Promise.resolve();
+  let lastRenderedSig = '';
+  let lastRenderedViewKey = '';
 
   // Strip legacy #gist=...&token=... hashes from old bookmarks so the URL stays clean.
   if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('gist=')) {
@@ -439,7 +442,7 @@
   }
 
   function canApplyRemoteUpdate() {
-    return inFlightActions === 0 && Date.now() - lastLocalMutationAt >= 6000 && !hasPendingEdits();
+    return inFlightActions === 0 && Date.now() - lastLocalMutationAt >= 10000 && !hasPendingEdits();
   }
 
   function trackDraft(event) {
@@ -455,7 +458,7 @@
 
   function normalizeState(raw) {
     const base = createStarterState();
-    return {
+    const state = {
       ...base,
       ...raw,
       userName: raw.userName || 'Você',
@@ -473,6 +476,33 @@
       categoryBudgets: Array.isArray(raw.categoryBudgets) ? raw.categoryBudgets : [],
       calendarEvents: Array.isArray(raw.calendarEvents) ? raw.calendarEvents : [],
     };
+    applyScheduledAutoCredits(state);
+    return state;
+  }
+
+  function stateSignature(st) {
+    if (!st || typeof st !== 'object') return '';
+    try {
+      return JSON.stringify({
+        u: st.userName,
+        p: st.partnerName,
+        b: st.financeBrandName,
+        hp: st.hisPhotoDataUrl,
+        ep: st.herPhotoDataUrl,
+        cp: st.couplePhotoDataUrl,
+        tx: st.transactions,
+        rb: st.recurringBills,
+        fi: st.fixedIncomes,
+        sg: st.savingsGoals,
+        ba: st.bankAccounts,
+        cc: st.creditCards,
+        cb: st.categoryBudgets,
+        ce: st.calendarEvents,
+        sl: st.shoppingList,
+      });
+    } catch {
+      return String(Date.now());
+    }
   }
 
   function ensureStateArrays(target) {
@@ -487,6 +517,46 @@
     if (!Array.isArray(target.calendarEvents)) target.calendarEvents = [];
   }
 
+  function applyScheduledAutoCredits(state) {
+    if (!state || typeof state !== 'object') return false;
+    const today = todayIso();
+    const curM = today.slice(0, 7);
+    const curDay = Number(today.slice(8, 10)) || 1;
+    let changed = false;
+
+    if (Array.isArray(state.transactions)) {
+      state.transactions = state.transactions.map((t) => {
+        if (!t || t.type !== 'income' || t.paid) return t;
+        const isSal = String(t.id || '').startsWith('sal-') || t.category === 'Salário';
+        if (isSal && t.date && String(t.date) <= today) {
+          const defAcc = getDefaultCheckingAccountId(state, t.owner || 'eu');
+          changed = true;
+          return { ...t, paid: true, accountId: t.accountId || defAcc };
+        }
+        return t;
+      });
+    }
+
+    if (Array.isArray(state.fixedIncomes)) {
+      state.fixedIncomes = state.fixedIncomes.map((f) => {
+        if (!f || f.active === false) return f;
+        const payDay = Number(f.payDay) || 5;
+        const cm = Array.isArray(f.creditedMonths) ? [...f.creditedMonths] : [];
+        if (curDay >= payDay && !cm.includes(curM)) {
+          cm.push(curM);
+          changed = true;
+          return {
+            ...f,
+            creditedMonths: cm,
+            accountId: f.accountId || getDefaultCheckingAccountId(state, f.owner || 'eu'),
+          };
+        }
+        return f;
+      });
+    }
+    return changed;
+  }
+
   function applyOpToState(target, type, p) {
     ensureStateArrays(target);
     const curM = currentMonthKey();
@@ -495,8 +565,10 @@
       const total = Math.max(0, Number(p.amount) || 0);
       const start = p.date || todayIso();
       const baseId = p.id || uid();
+      const defChecking = getDefaultCheckingAccountId(target, p.owner || 'casal');
       if (n === 1) {
         if (!target.transactions.some((t) => t.id === baseId)) {
+          const isPaid = typeof p.paid === 'boolean' ? p.paid : p.paymentMethod !== 'credit';
           target.transactions.unshift({
             id: baseId,
             title: p.title,
@@ -505,9 +577,9 @@
             category: p.category || 'Outros',
             owner: p.owner || 'casal',
             date: start,
-            paid: typeof p.paid === 'boolean' ? p.paid : p.paymentMethod !== 'credit',
+            paid: isPaid,
             paymentMethod: p.paymentMethod || undefined,
-            accountId: p.accountId || undefined,
+            accountId: p.accountId || (isPaid ? defChecking : undefined),
             cardId: p.cardId || undefined,
             notes: p.notes || undefined,
           });
@@ -517,6 +589,7 @@
         const remainder = Number((total - baseSlice * n).toFixed(2));
         for (let i = 0; i < n; i++) {
           const sliceAmt = i === 0 ? Number((baseSlice + remainder).toFixed(2)) : baseSlice;
+          const isPaid = p.paymentMethod !== 'credit' && i === 0;
           target.transactions.unshift({
             id: `${baseId}-${i + 1}`,
             title: `${p.title} (${i + 1}/${n})`,
@@ -525,9 +598,9 @@
             category: p.category || 'Outros',
             owner: p.owner || 'casal',
             date: addMonthsIso(start, i),
-            paid: p.paymentMethod !== 'credit' && i === 0,
+            paid: isPaid,
             paymentMethod: p.paymentMethod || 'credit',
-            accountId: p.accountId || undefined,
+            accountId: p.accountId || (isPaid ? defChecking : undefined),
             cardId: p.cardId || undefined,
             installmentIndex: i + 1,
             installmentTotal: n,
@@ -535,9 +608,16 @@
         }
       }
     } else if (type === 'toggle_transaction_paid') {
-      target.transactions = target.transactions.map((t) =>
-        t.id === p.id ? { ...t, paid: !t.paid } : t
-      );
+      target.transactions = target.transactions.map((t) => {
+        if (t.id !== p.id) return t;
+        const nextPaid = !t.paid;
+        const defAcc = getDefaultCheckingAccountId(target, t.owner || 'casal');
+        return {
+          ...t,
+          paid: nextPaid,
+          accountId: nextPaid ? t.accountId || defAcc : t.accountId,
+        };
+      });
     } else if (type === 'delete_transaction') {
       target.transactions = target.transactions.filter((t) => t.id !== p.id);
     } else if (type === 'save_bill') {
@@ -548,7 +628,7 @@
         dueDay: Number(p.dueDay) || 5,
         category: p.category || 'Moradia',
         owner: p.owner || 'casal',
-        accountId: p.accountId || undefined,
+        accountId: p.accountId || getDefaultCheckingAccountId(target, p.owner || 'casal'),
         paidMonths: [],
       };
       const idx = target.recurringBills.findIndex((b) => b.id === item.id);
@@ -561,6 +641,7 @@
         const paidMonths = Array.isArray(b.paidMonths) ? b.paidMonths : [];
         return {
           ...b,
+          accountId: b.accountId || getDefaultCheckingAccountId(target, b.owner || 'casal'),
           paidMonths: paidMonths.includes(m) ? paidMonths.filter((x) => x !== m) : [...paidMonths, m],
         };
       });
@@ -655,8 +736,16 @@
       target.creditCards = target.creditCards.filter((c) => c.id !== p.id);
     } else if (type === 'pay_card_invoice') {
       const m = p.monthKey || curM;
+      const card = target.creditCards.find((c) => c.id === p.cardId);
+      const cardOwner = card?.owner || 'casal';
+      const fallbackAcc =
+        (card?.accountId && isCheckingAccount(target.bankAccounts.find((a) => a.id === card.accountId))
+          ? card.accountId
+          : undefined) || getDefaultCheckingAccountId(target, cardOwner);
       target.transactions = target.transactions.map((t) =>
-        t.cardId === p.cardId && t.date.startsWith(m) ? { ...t, paid: true } : t
+        t.cardId === p.cardId && String(t.date || '').startsWith(m)
+          ? { ...t, paid: true, accountId: t.accountId || fallbackAcc }
+          : t
       );
     } else if (type === 'save_budget') {
       const idx = target.categoryBudgets.findIndex(
@@ -690,7 +779,7 @@
     }
   }
 
-  function startServerPolling(ms = 12000) {
+  function startServerPolling(ms = 20000) {
     if (serverPollStarted) return;
     serverPollStarted = true;
     setInterval(() => {
@@ -721,9 +810,15 @@
       if (!forceRender && !canApplyRemoteUpdate()) return false;
       ui.syncError = '';
       ui.syncErrorDetail = '';
-      appState = normalizeState(data.state);
+      const nextState = normalizeState(data.state);
+      const nextSig = stateSignature(nextState);
+      if (!forceRender && nextSig === lastRenderedSig) {
+        try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(nextState)); } catch {}
+        return true;
+      }
+      appState = nextState;
       try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
-      if (!forceRender) renderAll();
+      if (!forceRender) renderAll({ animate: false });
       return true;
     } catch {
       return false;
@@ -765,7 +860,7 @@
             ui.syncErrorDetail = '';
             updateSyncBadge();
             if (!defer) renderAll();
-            startServerPolling(12000);
+            startServerPolling(20000);
             return;
           }
         } else if (res.status === 401) {
@@ -795,12 +890,12 @@
             if (ok) {
               ui.syncMode = 'server';
               updateSyncBadge();
-              renderAll();
-              startServerPolling(12000);
+              renderAll({ animate: false });
+              startServerPolling(20000);
             }
           });
         }
-      }, 12000);
+      }, 20000);
     }
   }
 
@@ -820,8 +915,10 @@
             if (!localRefreshTimer) localRefreshTimer = setTimeout(() => { localRefreshTimer = null; void refreshLocal(); }, 2000);
             return;
           }
-          appState = normalizeState(state);
-          renderAll();
+          const nextState = normalizeState(state);
+          if (stateSignature(nextState) === lastRenderedSig) return;
+          appState = nextState;
+          renderAll({ animate: false });
         }
       } catch {}
     };
@@ -855,7 +952,7 @@
         const data = await res.json();
         if (data.ok && data.state) {
           appState = normalizeState(data.state);
-          renderAll();
+          renderAll({ animate: false });
           return true;
         }
       } catch {}
@@ -864,37 +961,44 @@
     lastLocalMutationAt = Date.now();
     applyOpToState(appState, type, opPayload);
     try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
-    renderAll();
+    renderAll({ animate: false });
 
     if (ui.syncMode === 'server' || (window.location.protocol.startsWith('http') && ui.syncMode !== 'local')) {
       inFlightActions += 1;
-      try {
-        const gRes = await fetch('/api/sync', { cache: 'no-store' });
-        const gJson = gRes.ok ? await gRes.json() : null;
-        if (gJson && gJson.configured && gJson.state) {
-          const curJson = gJson.state;
-          applyOpToState(curJson, type, opPayload);
-          const pending = Array.isArray(curJson.pendingMobileOps) ? curJson.pendingMobileOps : [];
-          pending.push({ id: uid(), type, payload: opPayload, createdAt: Date.now() });
-          curJson.pendingMobileOps = pending;
-          curJson.updatedAt = Date.now();
-          const saveRes = await fetch('/api/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ state: curJson }),
-          });
-          if (!saveRes.ok) throw new Error('HTTP ' + saveRes.status);
-          ui.syncMode = 'server';
-          ui.syncError = '';
-          ui.syncErrorDetail = '';
-          updateSyncBadge();
-          lastLocalMutationAt = Date.now();
-        }
-      } catch {
-        toast('Salvo localmente; sincronizará ao reconectar.');
-      } finally {
-        inFlightActions = Math.max(0, inFlightActions - 1);
-      }
+      serverWriteQueue = serverWriteQueue
+        .then(async () => {
+          try {
+            const gRes = await fetch('/api/sync', { cache: 'no-store' });
+            const gJson = gRes.ok ? await gRes.json() : null;
+            if (gJson && gJson.configured && gJson.state) {
+              const curJson = gJson.state;
+              applyOpToState(curJson, type, opPayload);
+              const pending = Array.isArray(curJson.pendingMobileOps) ? curJson.pendingMobileOps : [];
+              pending.push({ id: uid(), type, payload: opPayload, createdAt: Date.now() });
+              curJson.pendingMobileOps = pending;
+              curJson.updatedAt = Date.now();
+              const saveRes = await fetch('/api/sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ state: curJson }),
+              });
+              if (!saveRes.ok) throw new Error('HTTP ' + saveRes.status);
+              ui.syncMode = 'server';
+              ui.syncError = '';
+              ui.syncErrorDetail = '';
+              updateSyncBadge();
+              lastLocalMutationAt = Date.now();
+            }
+          } catch {
+            toast('Salvo localmente; sincronizará ao reconectar.');
+          } finally {
+            inFlightActions = Math.max(0, inFlightActions - 1);
+          }
+        })
+        .catch(() => {
+          inFlightActions = Math.max(0, inFlightActions - 1);
+        });
+      await serverWriteQueue;
     }
     return true;
   }
@@ -937,27 +1041,34 @@
     if (t === 'voucher') return 'Vale / Benefício';
     return 'Conta Corrente';
   }
+
+  function getDefaultCheckingAccountId(state = appState, preferredOwner = 'casal') {
+    const accounts = Array.isArray(state?.bankAccounts) ? state.bankAccounts : [];
+    const checking = accounts.filter((a) => Boolean(a?.id) && isCheckingAccount(a));
+    if (!checking.length) return undefined;
+    const exact = preferredOwner ? checking.find((a) => a.owner === preferredOwner) : undefined;
+    return (exact || checking[0]).id;
+  }
+
   function getBankBalance(acc) {
     if (typeof acc.balance === 'number' && ui.syncMode === 'local') {
       return acc.balance;
     }
     let bal = Number(acc.initialBalance ?? acc.balance ?? 0);
-    if (ui.syncMode === 'cloud' && typeof acc.initialBalance !== 'number') {
-      bal = Number(acc.balance || 0);
-    } else {
-      for (const t of appState.transactions) {
-        if (!t.paid) continue;
-        if (t.accountId === acc.id) {
-          bal += t.type === 'income' ? Number(t.amount) : -Number(t.amount);
-        }
-        if (t.type === 'transfer' && t.toAccountId === acc.id) bal += Number(t.amount);
+    for (const t of appState.transactions) {
+      if (!t.paid || t.excludeFromBalance) continue;
+      const effAccId = t.accountId || getDefaultCheckingAccountId(appState, t.owner || 'casal');
+      if (effAccId === acc.id) {
+        bal += t.type === 'income' ? Number(t.amount) : -Number(t.amount);
       }
-      for (const b of appState.recurringBills) {
-        if (b.accountId === acc.id) bal -= Number(b.amount) * (b.paidMonths?.length || 0);
-      }
-      for (const f of appState.fixedIncomes) {
-        if (f.accountId === acc.id) bal += Number(f.amount) * (f.creditedMonths?.length || 0);
-      }
+      if (t.type === 'transfer' && t.toAccountId === acc.id) bal += Number(t.amount);
+    }
+    for (const b of appState.recurringBills) {
+      const effAccId = b.accountId || getDefaultCheckingAccountId(appState, b.owner || 'casal');
+      if (effAccId === acc.id) bal -= Number(b.amount) * (b.paidMonths?.length || 0);
+    }
+    for (const f of appState.fixedIncomes) {
+      if (f.accountId === acc.id) bal += Number(f.amount) * (f.creditedMonths?.length || 0);
     }
     return Number(bal.toFixed(2));
   }
@@ -1016,16 +1127,22 @@
         .filter((f) => f.active && f.owner === 'esposa')
         .reduce((s, f) => s + Number(f.amount || 0), 0) +
       appState.transactions
-        .filter((t) => t.date.startsWith(mKey) && t.owner === 'esposa')
-        .reduce((s, t) => s + (t.type === 'income' ? t.amount : t.type === 'expense' ? -t.amount : 0), 0);
+        .filter((t) => String(t.date || '').startsWith(mKey) && t.owner === 'esposa')
+        .reduce((s, t) => s + (t.type === 'income' ? Number(t.amount || 0) : t.type === 'expense' ? -Number(t.amount || 0) : 0), 0) -
+      appState.recurringBills
+        .filter((b) => b.owner === 'esposa')
+        .reduce((s, b) => s + Number(b.amount || 0), 0);
 
     const hisMonthNet =
       appState.fixedIncomes
         .filter((f) => f.active && f.owner === 'eu')
         .reduce((s, f) => s + Number(f.amount || 0), 0) +
       appState.transactions
-        .filter((t) => t.date.startsWith(mKey) && t.owner === 'eu')
-        .reduce((s, t) => s + (t.type === 'income' ? t.amount : t.type === 'expense' ? -t.amount : 0), 0);
+        .filter((t) => String(t.date || '').startsWith(mKey) && t.owner === 'eu')
+        .reduce((s, t) => s + (t.type === 'income' ? Number(t.amount || 0) : t.type === 'expense' ? -Number(t.amount || 0) : 0), 0) -
+      appState.recurringBills
+        .filter((b) => b.owner === 'eu')
+        .reduce((s, b) => s + Number(b.amount || 0), 0);
 
     const jointBalance = (checkingAccounts.length ? totalCheckingBanks : 0) + (jointBanks === totalCheckingBanks ? 0 : 0);
     const heroJoint =
@@ -1470,7 +1587,20 @@
           formatMonthLabel(ui.monthKey)
         )}.</div>`;
 
-    const recentFeed = met.mTx.filter((t) => t.type === 'expense').slice(0, 4);
+    const paidExpenses = met.mTx
+      .filter((t) => t.type === 'expense' && t.paid)
+      .map((t) => ({ owner: t.owner || 'casal', title: t.title, amount: t.amount, date: t.date || '' }));
+    const paidBillsFeed = met.mBills
+      .filter((b) => (b.paidMonths || []).includes(ui.monthKey))
+      .map((b) => ({
+        owner: b.owner || 'casal',
+        title: `${b.title} (Conta fixa)`,
+        amount: b.amount,
+        date: `${ui.monthKey}-${String(b.dueDay || 1).padStart(2, '0')}`,
+      }));
+    const recentFeed = [...paidExpenses, ...paidBillsFeed]
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+      .slice(0, 4);
     const feedHtml = recentFeed.length
       ? recentFeed
           .map(
@@ -1488,7 +1618,7 @@
           `
           )
           .join('')
-      : `<div style="padding:16px 0;color:var(--muted);font-size:13px">Nenhum pagamento recente neste mês.</div>`;
+      : `<div style="padding:16px 0;color:var(--muted);font-size:13px">Nenhum pagamento realizado neste mês ainda. <button type="button" class="link-btn" data-nav="transactions">Ver pendentes →</button></div>`;
 
     const billsHtml = met.mBills.length
       ? met.mBills
@@ -1513,15 +1643,52 @@
           .join('')
       : `<div style="padding:12px 0;color:var(--muted);font-size:12.5px">Sem contas fixas cadastradas. <button type="button" class="link-btn" data-nav="planning">Cadastrar →</button></div>`;
 
+    const closingCalItems = appState.creditCards
+      .filter((c) => c.closingDay && (ui.scope === 'casal' || c.owner === ui.scope))
+      .map((c) => {
+        const invAmt = appState.transactions
+          .filter((t) => t.cardId === c.id && t.type === 'expense' && String(t.date || '').startsWith(ui.monthKey))
+          .reduce((s, t) => s + Number(t.amount || 0), 0);
+        return {
+          day: Number(c.closingDay),
+          title: `Fecha ${c.name.replace(/\s*—\s*Cartão.*$/i, '')}`,
+          amt: invAmt > 0 ? invAmt : null,
+          kind: 'closing',
+        };
+      });
+    const txIncomeCalItems = met.mTx
+      .filter((t) => t.type === 'income' && t.date)
+      .map((t) => ({
+        day: Number(String(t.date).slice(8, 10)),
+        title: t.title,
+        amt: t.amount,
+        kind: 'income',
+      }));
+    const txExpenseCalItems = met.mTx
+      .filter((t) => t.type === 'expense' && t.date)
+      .map((t) => ({
+        day: Number(String(t.date).slice(8, 10)),
+        title: t.paid ? `✓ ${t.title}` : t.title,
+        amt: t.amount,
+        kind: 'bill',
+      }));
     const upcomingCal = [
+      ...closingCalItems,
+      ...txIncomeCalItems,
       ...met.activeSalaries.map((s) => ({ day: s.payDay, title: s.title, amt: s.amount, kind: 'income' })),
-      ...met.mBills.map((b) => ({ day: b.dueDay, title: b.title, amt: b.amount, kind: 'bill' })),
+      ...met.mBills.map((b) => ({
+        day: b.dueDay,
+        title: (b.paidMonths || []).includes(ui.monthKey) ? `✓ ${b.title}` : b.title,
+        amt: b.amount,
+        kind: 'bill',
+      })),
+      ...txExpenseCalItems,
       ...appState.calendarEvents
         .filter((e) => String(e.date || '').startsWith(ui.monthKey))
         .map((e) => ({ day: Number(e.date.slice(8, 10)), title: e.title, amt: null, kind: 'event' })),
     ]
       .sort((a, b) => a.day - b.day)
-      .slice(0, 5);
+      .slice(0, 8);
 
     const calMiniHtml = upcomingCal.length
       ? upcomingCal
@@ -1566,48 +1733,47 @@
       <div class="view-enter" style="display:flex;flex-direction:column;gap:18px">
         ${syncAlertHtml}
         ${appState.bankAccounts.some((account) => account.initialBalancePending) ? '<div class="card" style="color:var(--muted)">Há saldos não informados. Os totais do painel são parciais até que sejam preenchidos.</div>' : ''}
-        <!-- Row 1: 3 Hero Wallets -->
+        <!-- Row 1: 3 Hero Wallets (clickable to inspect each person's statement) -->
         <div class="hero-wallets-grid">
-          <div class="wallet-card wallet-joint anim-card delay-1">
+          <div class="wallet-card wallet-joint anim-card delay-1" style="cursor:pointer" data-action="open-wallet-detail" data-owner="casal" title="Clique para ver o extrato completo e contas do casal">
             <div>
               <div class="wallet-label">${ico('users', 15)}<span>Saldo conjunto</span></div>
               <div class="wallet-amount num" data-count-brl="${met.heroJoint}">${esc(fmtBrl(met.heroJoint))}</div>
-              <span class="wallet-badge ${met.monthFree < 0 ? 'neg' : ''}">${esc(pctLabel(met.monthFree))}</span>
+              <span class="wallet-badge ${met.monthFree < 0 ? 'neg' : ''}">${esc(
+      met.monthFree >= 0 ? `Previsto no mês: + ${fmtBrl(met.monthFree)}` : `Previsto no mês: ${fmtBrl(met.monthFree)}`
+    )}</span>
               ${met.totalReserveBanks > 0 ? `<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:var(--muted)">Reserva / Invest.: ${esc(fmtBrl(met.totalReserveBanks))}</div>` : ''}
             </div>
-            <div class="avatar-editable" data-action="upload-person-photo" data-person="casal" title="Trocar foto do casal">
+            <div class="avatar-editable" title="Ver extrato do casal">
               <img src="${esc(resolvePersonAvatar('casal'))}" alt="Casal" />
-              <span class="avatar-overlay">${ico('camera', 14)} Trocar</span>
             </div>
           </div>
 
-          <div class="wallet-card wallet-her anim-card delay-2">
+          <div class="wallet-card wallet-her anim-card delay-2" style="cursor:pointer" data-action="open-wallet-detail" data-owner="esposa" title="Clique para ver o extrato e despesas de ${esc(herName)}">
             <div>
               <div class="wallet-label">${ico('user', 15)}<span>Carteira pessoal • ${esc(herName)}</span></div>
               <div class="wallet-amount num" data-count-brl="${met.heroHer}">${esc(fmtBrl(met.heroHer))}</div>
               <span class="wallet-badge ${met.herMonthNet < 0 ? 'neg' : ''}">${esc(
-      met.herMonthNet >= 0 ? `+ ${fmtBrl(met.herMonthNet)} no mês` : `${fmtBrl(met.herMonthNet)} no mês`
+      met.herMonthNet >= 0 ? `Previsto no mês: + ${fmtBrl(met.herMonthNet)}` : `Previsto no mês: ${fmtBrl(met.herMonthNet)}`
     )}</span>
               ${met.herReserveBanks > 0 ? `<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:var(--muted)">Reserva guardada: ${esc(fmtBrl(met.herReserveBanks))}</div>` : ''}
             </div>
-            <div class="avatar-editable" data-action="upload-person-photo" data-person="esposa" title="Trocar foto de ${esc(herName)}">
+            <div class="avatar-editable" title="Ver extrato de ${esc(herName)}">
               <img src="${esc(resolvePersonAvatar('esposa'))}" alt="${esc(herName)}" />
-              <span class="avatar-overlay">${ico('camera', 14)} Trocar</span>
             </div>
           </div>
 
-          <div class="wallet-card wallet-his anim-card delay-3">
+          <div class="wallet-card wallet-his anim-card delay-3" style="cursor:pointer" data-action="open-wallet-detail" data-owner="eu" title="Clique para ver o extrato e despesas de ${esc(hisName)}">
             <div>
               <div class="wallet-label">${ico('user', 15)}<span>Carteira pessoal • ${esc(hisName)}</span></div>
               <div class="wallet-amount num" data-count-brl="${met.heroHis}">${esc(fmtBrl(met.heroHis))}</div>
               <span class="wallet-badge ${met.hisMonthNet < 0 ? 'neg' : ''}">${esc(
-      met.hisMonthNet >= 0 ? `+ ${fmtBrl(met.hisMonthNet)} no mês` : `${fmtBrl(met.hisMonthNet)} no mês`
+      met.hisMonthNet >= 0 ? `Previsto no mês: + ${fmtBrl(met.hisMonthNet)}` : `Previsto no mês: ${fmtBrl(met.hisMonthNet)}`
     )}</span>
               ${met.hisReserveBanks > 0 ? `<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:var(--muted)">Reserva guardada: ${esc(fmtBrl(met.hisReserveBanks))}</div>` : ''}
             </div>
-            <div class="avatar-editable" data-action="upload-person-photo" data-person="eu" title="Trocar foto de ${esc(hisName)}">
+            <div class="avatar-editable" title="Ver extrato de ${esc(hisName)}">
               <img src="${esc(resolvePersonAvatar('eu'))}" alt="${esc(hisName)}" />
-              <span class="avatar-overlay">${ico('camera', 14)} Trocar</span>
             </div>
           </div>
         </div>
@@ -1680,24 +1846,70 @@
 
   function renderTransactions() {
     const met = computeMetrics(ui.monthKey, ui.scope);
-    let rows = met.mTx;
-    if (ui.txFilterType !== 'all') rows = rows.filter((t) => t.type === ui.txFilterType);
-    if (ui.txFilterOwner !== 'all') rows = rows.filter((t) => (t.owner || 'casal') === ui.txFilterOwner);
-    if (ui.search.trim()) {
-      const q = ui.search.trim().toLowerCase();
-      rows = rows.filter(
-        (t) =>
-          String(t.title).toLowerCase().includes(q) ||
-          String(t.category || '').toLowerCase().includes(q)
+    const q = ui.search.trim().toLowerCase();
+
+    const billRows =
+      ui.txFilterType === 'income'
+        ? []
+        : met.mBills.map((b) => ({
+            kind: 'bill',
+            id: b.id,
+            date: `${ui.monthKey}-${String(b.dueDay || 10).padStart(2, '0')}`,
+            title: `${b.title} (Conta fixa)`,
+            category: b.category || 'Moradia',
+            owner: b.owner || 'casal',
+            type: 'expense',
+            amount: Number(b.amount || 0),
+            paid: (b.paidMonths || []).includes(ui.monthKey),
+          }));
+
+    const salaryRows =
+      ui.txFilterType === 'expense'
+        ? []
+        : met.activeSalaries.map((f) => ({
+            kind: 'salary',
+            id: f.id,
+            date: `${ui.monthKey}-${String(f.payDay || 5).padStart(2, '0')}`,
+            title: `${f.title} (Fixo mensal)`,
+            category: 'Renda Extra',
+            owner: f.owner || 'eu',
+            type: 'income',
+            amount: Number(f.amount || 0),
+            paid: (f.creditedMonths || []).includes(ui.monthKey),
+          }));
+
+    let txRows = met.mTx.map((t) => ({ ...t, kind: 'tx' }));
+    if (ui.txFilterType !== 'all') txRows = txRows.filter((t) => t.type === ui.txFilterType);
+
+    let allRows = [...txRows, ...billRows, ...salaryRows];
+    if (ui.txFilterOwner !== 'all') allRows = allRows.filter((r) => (r.owner || 'casal') === ui.txFilterOwner);
+    if (q) {
+      allRows = allRows.filter(
+        (r) =>
+          String(r.title).toLowerCase().includes(q) ||
+          String(r.category || '').toLowerCase().includes(q)
       );
     }
+    allRows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 
-    const tbody = rows.length
-      ? rows
-          .map(
-            (t) => `
+    const tbody = allRows.length
+      ? allRows
+          .map((t) => {
+            const toggleAttr =
+              t.kind === 'bill'
+                ? 'toggle-bill'
+                : t.kind === 'salary'
+                  ? 'credit-salary'
+                  : 'toggle-tx-paid';
+            const delAttr =
+              t.kind === 'bill'
+                ? 'delete-bill'
+                : t.kind === 'salary'
+                  ? 'delete-salary'
+                  : 'delete-tx';
+            return `
           <tr>
-            <td class="num">${esc(t.date.split('-').reverse().join('/'))}</td>
+            <td class="num">${esc(String(t.date || '').split('-').reverse().join('/'))}</td>
             <td><strong>${esc(t.title)}</strong>${
               t.installmentTotal > 1 ? ` <span class="pill-count">${t.installmentIndex}/${t.installmentTotal}</span>` : ''
             }</td>
@@ -1712,18 +1924,18 @@
               t.type === 'income' ? 'var(--green)' : t.type === 'transfer' ? 'var(--amber)' : 'var(--red)'
             }">${t.type === 'income' ? '+' : '-'}${esc(fmtBrl(t.amount))}</td>
             <td>
-              <button type="button" class="pill-count ${t.paid ? 'ok' : ''}" style="display:inline-flex;align-items:center;gap:4px" data-action="toggle-tx-paid" data-id="${esc(
+              <button type="button" class="pill-count ${t.paid ? 'ok' : ''}" style="display:inline-flex;align-items:center;gap:4px" data-action="${toggleAttr}" data-id="${esc(
               t.id
-            )}">${t.paid ? `${ico('check', 11)} Pago` : 'Pendente'}</button>
+            )}">${t.paid ? `${ico('check', 11)} ${t.type === 'income' ? 'Na conta' : 'Pago'}` : t.type === 'income' ? 'A receber' : 'Pendente'}</button>
             </td>
             <td style="text-align:right">
-              <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11px" data-action="delete-tx" data-id="${esc(
+              <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:11px" data-action="${delAttr}" data-id="${esc(
                 t.id
               )}">${ico('trash', 14)}</button>
             </td>
           </tr>
-        `
-          )
+        `;
+          })
           .join('')
       : `<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--muted)">Nenhum lançamento encontrado para os filtros selecionados.</td></tr>`;
 
@@ -1741,6 +1953,20 @@
               <option value="income" ${ui.txFilterType === 'income' ? 'selected' : ''}>Receitas</option>
             </select>
             <button type="button" class="btn-primary" data-action="open-tx-modal">＋ Novo Lançamento</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+          <div style="padding:10px 12px;border-radius:12px;background:var(--green-bg)">
+            <div style="font-size:11px;color:var(--green);font-weight:700">Entradas previstas</div>
+            <div class="num" style="font-size:16px;font-weight:800;color:var(--green)">+ ${esc(fmtBrl(met.totalIncome))}</div>
+          </div>
+          <div style="padding:10px 12px;border-radius:12px;background:var(--rose-tint)">
+            <div style="font-size:11px;color:var(--terracotta-strong);font-weight:700">Saídas + Contas fixas</div>
+            <div class="num" style="font-size:16px;font-weight:800;color:var(--terracotta-strong)">- ${esc(fmtBrl(met.totalExpense))}</div>
+          </div>
+          <div style="padding:10px 12px;border-radius:12px;background:var(--bg-card-soft)">
+            <div style="font-size:11px;color:var(--muted);font-weight:700">Previsto no mês</div>
+            <div class="num" style="font-size:16px;font-weight:800;color:${met.monthFree >= 0 ? 'var(--green)' : 'var(--red)'}">${met.monthFree >= 0 ? '+ ' : ''}${esc(fmtBrl(met.monthFree))}</div>
           </div>
         </div>
         <div class="table-wrap">
@@ -2021,28 +2247,72 @@
     for (let day = 1; day <= daysInMonth; day++) {
       const iso = `${ui.monthKey}-${String(day).padStart(2, '0')}`;
       const tags = [];
-      for (const f of appState.fixedIncomes.filter((x) => x.active && x.payDay === day)) {
-        tags.push(`<div class="cal-tag income">+ ${esc(f.title)}</div>`);
+
+      // 1. Fechamento das faturas dos cartões
+      for (const c of appState.creditCards.filter((x) => Number(x.closingDay) === day)) {
+        const invAmt = appState.transactions
+          .filter((t) => t.cardId === c.id && t.type === 'expense' && String(t.date || '').startsWith(ui.monthKey))
+          .reduce((s, t) => s + Number(t.amount || 0), 0);
+        const shortName = String(c.name || '').replace(/\s*—\s*Cartão.*$/i, '');
+        const label = `Fecha ${shortName}${invAmt > 0 ? ' ' + fmtBrl(invAmt) : ''}`;
+        tags.push(
+          `<div class="cal-tag" style="background:#FEF3C7;color:#92400E;cursor:pointer" data-nav="accounts" title="${esc(label)}">${esc(label)}</div>`
+        );
       }
-      for (const b of appState.recurringBills.filter((x) => x.dueDay === day)) {
-        tags.push(`<div class="cal-tag bill">${esc(b.title)} ${esc(fmtBrl(b.amount))}</div>`);
+
+      // 2. Salários fixos / Vale Refeição recorrentes
+      for (const f of appState.fixedIncomes.filter((x) => x.active && Number(x.payDay) === day)) {
+        const label = `+ ${f.title} ${fmtBrl(f.amount)}`;
+        tags.push(`<div class="cal-tag income" style="cursor:pointer" data-nav="transactions" title="${esc(label)}">${esc(label)}</div>`);
       }
+
+      // 3. Receitas agendadas no mês (Salário CLT, Eraldo, etc.)
+      for (const t of appState.transactions.filter((x) => x.type === 'income' && x.date === iso)) {
+        const label = `+ ${t.paid ? '✓ ' : ''}${t.title} ${fmtBrl(t.amount)}`;
+        tags.push(`<div class="cal-tag income" style="cursor:pointer" data-nav="transactions" title="${esc(label)}">${esc(label)}</div>`);
+      }
+
+      // 4. Contas fixas (Vivo, Energia, Água)
+      for (const b of appState.recurringBills.filter((x) => Number(x.dueDay) === day)) {
+        const isPaid = (b.paidMonths || []).includes(ui.monthKey);
+        const label = `${isPaid ? '✓ ' : ''}${b.title} ${fmtBrl(b.amount)}`;
+        tags.push(`<div class="cal-tag bill" style="cursor:pointer${isPaid ? ';opacity:.6' : ''}" data-nav="transactions" title="${esc(label)}">${esc(label)}</div>`);
+      }
+
+      // 5. Vencimentos de faturas, cartão Yasmin, renegociações, faculdade, gastos
+      for (const t of appState.transactions.filter((x) => x.type === 'expense' && x.date === iso)) {
+        const label = `${t.paid ? '✓ ' : ''}${t.title} ${fmtBrl(t.amount)}`;
+        tags.push(`<div class="cal-tag bill" style="cursor:pointer${t.paid ? ';opacity:.6' : ''}" data-nav="transactions" title="${esc(label)}">${esc(label)}</div>`);
+      }
+
+      // 6. Eventos do casal
       for (const ev of appState.calendarEvents.filter((x) => x.date === iso)) {
-        tags.push(`<div class="cal-tag event">${esc(ev.title)}</div>`);
+        tags.push(`<div class="cal-tag event" title="${esc(ev.title)}">${esc(ev.title)}</div>`);
       }
+
       cells += `
         <div class="cal-cell ${iso === today ? 'today' : ''}">
-          <div style="font-size:12px;font-weight:800">${day}</div>
-          ${tags.slice(0, 3).join('')}
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;font-weight:800">${day}</span>
+            ${tags.length ? `<span style="font-size:10px;color:var(--muted);font-weight:700">${tags.length}</span>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;max-height:115px;overflow-y:auto">
+            ${tags.join('')}
+          </div>
         </div>
       `;
     }
 
     return `
       <div class="view-enter card" style="display:flex;flex-direction:column;gap:14px">
-        <div class="card-head" style="margin:0">
+        <div class="card-head" style="margin:0;flex-wrap:wrap">
           <div class="card-title">${icoBadge('calendar')}<span>Calendário Financeiro • ${esc(formatMonthLabel(ui.monthKey))}</span></div>
-          <button type="button" class="btn-primary" data-action="open-event-modal">＋ Novo Evento</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="cal-tag" style="background:#FEF3C7;color:#92400E">Fecha Fatura</span>
+            <span class="cal-tag income">Entrada / Salário</span>
+            <span class="cal-tag bill">Pagamento / Fatura</span>
+            <button type="button" class="btn-primary" data-action="open-event-modal">＋ Novo Evento</button>
+          </div>
         </div>
         <div class="cal-grid-7">${headers}${cells}</div>
       </div>
@@ -2330,10 +2600,14 @@
     }
   }
 
-  function renderAll() {
+  function renderAll(opts = {}) {
     renderHeader();
     const root = document.getElementById('viewRoot');
     if (!root) return;
+    const viewKey = `${ui.tab}|${ui.scope}|${ui.monthKey}`;
+    const shouldAnimate =
+      opts.animate === true || (opts.animate !== false && viewKey !== lastRenderedViewKey);
+
     if (!viewDraftDirty) {
       if (ui.tab === 'dashboard') root.innerHTML = renderDashboard();
       else if (ui.tab === 'transactions') root.innerHTML = renderTransactions();
@@ -2346,7 +2620,23 @@
       else if (ui.tab === 'settings') root.innerHTML = renderSettings();
     }
 
-    animateCounters();
+    if (!shouldAnimate) {
+      root.querySelectorAll('.view-enter, .anim-card').forEach((el) => {
+        el.classList.remove('view-enter', 'anim-card');
+      });
+      root.querySelectorAll('[data-count-brl]').forEach((el) => {
+        const target = Number(el.getAttribute('data-count-brl'));
+        if (!Number.isNaN(target)) {
+          el.textContent = fmtBrl(target);
+          el.setAttribute('data-prev-brl', String(target));
+        }
+      });
+    } else {
+      animateCounters();
+    }
+
+    lastRenderedSig = stateSignature(appState);
+    lastRenderedViewKey = viewKey;
     if (ui.drawerOpen) renderAdvisorContent();
   }
 
@@ -2363,7 +2653,10 @@
   }
 
   function openTxModal() {
-    const bankOpts = appState.bankAccounts.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+    const defAccId = getDefaultCheckingAccountId(appState, ui.scope) || '';
+    const bankOpts = appState.bankAccounts
+      .map((a) => `<option value="${esc(a.id)}"${a.id === defAccId ? ' selected' : ''}>${esc(a.name)}</option>`)
+      .join('');
     const cardOpts = appState.creditCards.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -2646,7 +2939,7 @@
   // -------------------- Event Delegation --------------------
   document.addEventListener('click', async (e) => {
     const target = e.target;
-    if (!(target instanceof HTMLElement)) return;
+    if (!(target instanceof Element)) return;
 
     const navEl = target.closest('[data-nav], [data-tab]');
     if (navEl) {
@@ -2675,6 +2968,13 @@
 
     if (act === 'close-modal' || (act === 'close-modal-bg' && target === actEl)) {
       closeModal();
+    } else if (act === 'open-wallet-detail') {
+      const owner = actEl.getAttribute('data-owner') || 'casal';
+      ui.scope = ['casal', 'eu', 'esposa'].includes(owner) ? owner : 'casal';
+      ui.tab = 'transactions';
+      ui.search = '';
+      ui.txFilterType = 'all';
+      renderAll();
     } else if (act === 'open-tx-modal') {
       openTxModal();
     } else if (act === 'open-goal-modal') {
@@ -2710,24 +3010,34 @@
       launchConfetti();
       toast('Conta atualizada!');
     } else if (act === 'delete-bill') {
+      const bill = appState.recurringBills.find((b) => b.id === id);
+      if (!window.confirm(`Excluir conta fixa "${bill?.title || 'esta conta'}"?`)) return;
       await dispatchAction('delete_bill', { id });
     } else if (act === 'credit-salary') {
       await dispatchAction('toggle_fixed_income_credited', { id, monthKey: ui.monthKey });
       launchConfetti();
       toast('Salário atualizado!');
     } else if (act === 'delete-salary') {
+      const sal = appState.fixedIncomes.find((f) => f.id === id);
+      if (!window.confirm(`Excluir renda fixa "${sal?.title || 'esta renda'}"?`)) return;
       await dispatchAction('delete_fixed_income', { id });
     } else if (act === 'toggle-tx-paid') {
       await dispatchAction('toggle_transaction_paid', { id });
     } else if (act === 'delete-tx') {
+      const item = appState.transactions.find((t) => t.id === id);
+      if (!window.confirm(`Excluir lançamento "${item?.title || 'este item'}"?`)) return;
       await dispatchAction('delete_transaction', { id });
     } else if (act === 'delete-bank') {
+      const bank = appState.bankAccounts.find((a) => a.id === id);
+      if (!window.confirm(`Excluir conta bancária "${bank?.name || 'esta conta'}"?`)) return;
       await dispatchAction('delete_bank', { id });
     } else if (act === 'pay-card') {
       await dispatchAction('pay_card_invoice', { cardId: id, monthKey: ui.monthKey });
       launchConfetti();
       toast('Fatura marcada como paga!');
     } else if (act === 'delete-card') {
+      const card = appState.creditCards.find((c) => c.id === id);
+      if (!window.confirm(`Excluir cartão "${card?.name || 'este cartão'}"?`)) return;
       await dispatchAction('delete_card', { id });
     } else if (act === 'dep-goal') {
       const amt = Number(actEl.getAttribute('data-amt') || 100);
@@ -2743,6 +3053,8 @@
         toast(`+${fmtBrl(amt)} adicionado à meta!`);
       }
     } else if (act === 'delete-goal') {
+      const goal = appState.savingsGoals.find((g) => g.id === id);
+      if (!window.confirm(`Excluir meta "${goal?.title || 'esta meta'}"?`)) return;
       await dispatchAction('delete_goal', { id });
     } else if (act === 'upload-person-photo') {
       const person = actEl.getAttribute('data-person') || 'casal';
@@ -2810,8 +3122,8 @@
         ui.syncError = '';
         ui.syncErrorDetail = '';
         updateSyncBadge();
-        startServerPolling(12000);
-        renderAll();
+        startServerPolling(20000);
+        renderAll({ animate: false });
         toast('Sincronizado com a nuvem!');
       } else {
         toast('Não foi possível sincronizar agora. Verifique se está logado.');

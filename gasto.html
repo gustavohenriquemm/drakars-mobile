@@ -469,7 +469,15 @@
     const desc = String(document.getElementById('descInp')?.value || '').trim();
     const title = desc || cat;
     const date = todayIso();
-    const accountId = selectedTarget.startsWith('acc:') ? selectedTarget.slice(4) : undefined;
+    const banksList = Array.isArray(syncData?.bankAccounts) ? syncData.bankAccounts : [];
+    const defChecking = banksList.find(
+      (b) => b && b.accountType !== 'voucher' && b.accountType !== 'investment' && b.accountType !== 'savings' && !/cofrinho|reserva|cdi|poupan/i.test(b.name || '')
+    );
+    const accountId = selectedTarget.startsWith('acc:')
+      ? selectedTarget.slice(4)
+      : pm !== 'credit' && defChecking
+        ? defChecking.id
+        : undefined;
     const cardId = selectedTarget.startsWith('card:') ? selectedTarget.slice(5) : undefined;
     const n = pm === 'credit' ? Math.max(1, Math.min(24, Number(installments) || 1)) : 1;
     const txId = uid();
