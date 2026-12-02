@@ -3,7 +3,7 @@
 // ============================================================================
 
 const CFG_KEY = "drakars_cloud_cfg", COOKIE_CFG_KEY = "drakars_cloud_cfg_v1", IDB_NAME = "drakars_persist_db", CACHE_CFG_NAME = "drakars-persist-cfg-v1";
-const DATA_KEY = "drakars_cloud_data", MOD_KEY = "drakars_mob_mod", SCENE_KEY = "drakars_mob_scene";
+const DATA_KEY = "drakars_cloud_data", MOD_KEY = "drakars_mob_mod", SCENE_KEY = "drakars_mob_scene", BAD_TOK_KEY = "drakars_bad_tokens";
 const BANK_COLORS = { nubank:"#820AD1", itau:"#EC7000", bradesco:"#CC092F", santander:"#EC0000", bb:"#FFCC00", caixa:"#005CA9", inter:"#FF7A00", c6:"#27272A", btg:"#001E62", xp:"#FFD000", mercadopago:"#009EE3", picpay:"#21C25E", pagbank:"#00A868", sicredi:"#3FA110", sicoob:"#003641", wise:"#9FE870", nomad:"#C9A227" };
 
 const THEMES = {
@@ -97,7 +97,7 @@ const LEAD_META = {
   perdido: { lbl: "❌ Perdido", cls: "rose" },
 };
 
-let cfg = null, data = null, mode = "work", subTab = "home", activity = "patrol", reaction = "idle";
+let cfg = null, fallbackCfg = null, authRestoring = false, syncErrCode = null, data = null, mode = "work", subTab = "home", activity = "patrol", reaction = "idle";
 let currentScene = "station", customBubble = "", startledTimer = null, localMsgs = [];
 let uiState = {
   reelFilter: "all", reelForm: false, reelEditId: null, reelExpanded: {},
@@ -135,8 +135,34 @@ function fmtUptime(sec) {
 }
 
 // ---------------- Persistence & Cloud Sync ----------------
+function getBadTokens() {
+  try { const arr = JSON.parse(localStorage.getItem(BAD_TOK_KEY) || "[]"); return Array.isArray(arr) ? arr : []; } catch { return []; }
+}
+function isBadToken(tok) {
+  return Boolean(tok && getBadTokens().includes(String(tok).trim()));
+}
+function markBadToken(tok) {
+  const t = String(tok || "").trim();
+  if (!t) return;
+  try {
+    const cur = getBadTokens().filter((x) => x !== t);
+    cur.unshift(t);
+    localStorage.setItem(BAD_TOK_KEY, JSON.stringify(cur.slice(0, 12)));
+  } catch {}
+}
+function unmarkBadToken(tok) {
+  const t = String(tok || "").trim();
+  if (!t) return;
+  try {
+    const next = getBadTokens().filter((x) => x !== t);
+    localStorage.setItem(BAD_TOK_KEY, JSON.stringify(next));
+  } catch {}
+}
 function saveCookieCfg(next) {
-  try { document.cookie = COOKIE_CFG_KEY + "=" + encodeURIComponent(JSON.stringify(next)) + "; max-age=31536000; path=/; SameSite=Lax"; } catch {}
+  try {
+    const sec = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = COOKIE_CFG_KEY + "=" + encodeURIComponent(JSON.stringify(next)) + "; max-age=31536000; path=/; SameSite=Lax" + sec;
+  } catch {}
 }
 function readCookieCfg() {
   try {
@@ -147,6 +173,13 @@ function readCookieCfg() {
     }
   } catch {}
   return null;
+}
+function readLocalSavedCfg() {
+  try {
+    const ls = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
+    if (ls && ls.gistId && ls.token) return ls;
+  } catch {}
+  return readCookieCfg();
 }
 function injectDynamicManifest(next) {
   try {
@@ -163,6 +196,7 @@ function injectDynamicManifest(next) {
 }
 function persistAllStores(next) {
   if (!next || !next.gistId || !next.token) return;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch {}
   try { localStorage.setItem(CFG_KEY, JSON.stringify(next)); } catch {}
   saveCookieCfg(next);
   injectDynamicManifest(next);
@@ -173,19 +207,27 @@ function persistAllStores(next) {
       req.onsuccess = () => { try { req.result.transaction("cfg", "readwrite").objectStore("cfg").put(next, "creds"); } catch {} };
     }
   } catch {}
-  try { if ("caches" in window) caches.open(CACHE_CFG_NAME).then((c) => c.put("/__drakars_cfg", new Response(JSON.stringify(next)))).catch(() => {}); } catch {}
+  try {
+    if ("caches" in window) {
+      caches.open(CACHE_CFG_NAME).then((c) => {
+        c.put("./__drakars_cfg", new Response(JSON.stringify(next)));
+        c.put("/__drakars_cfg", new Response(JSON.stringify(next)));
+      }).catch(() => {});
+    }
+  } catch {}
 }
 function ensureHashHasCreds(next) {
   if (!next || !next.gistId || !next.token) return;
-  if (!location.hash.includes("gist=")) {
-    try { history.replaceState(null, "", location.pathname + location.search + "#gist=" + encodeURIComponent(next.gistId) + "&token=" + encodeURIComponent(next.token)); } catch {}
+  const desired = "#gist=" + encodeURIComponent(next.gistId) + "&token=" + encodeURIComponent(next.token);
+  if (location.hash !== desired) {
+    try { history.replaceState(null, "", location.pathname + location.search + desired); } catch {}
   }
-  const hash = "#gist=" + encodeURIComponent(next.gistId) + "&token=" + encodeURIComponent(next.token);
   document.querySelectorAll("a[data-keep-hash]").forEach((a) => {
-    a.setAttribute("href", a.getAttribute("href").split("#")[0] + hash);
+    a.setAttribute("href", a.getAttribute("href").split("#")[0] + desired);
   });
 }
 function readConfig() {
+  const saved = readLocalSavedCfg();
   const rawHash = location.hash && location.hash.length > 1 ? location.hash.slice(1) : "";
   const rawSearch = location.search && location.search.length > 1 ? location.search.slice(1) : "";
   for (const src of [rawHash, rawSearch]) {
@@ -193,53 +235,79 @@ function readConfig() {
     const p = new URLSearchParams(src);
     const gistId = (p.get("gist") || "").trim(), token = (p.get("token") || "").trim();
     if (gistId && token) {
+      if (isBadToken(token) && saved && saved.token !== token && !isBadToken(saved.token)) {
+        persistAllStores(saved);
+        ensureHashHasCreds(saved);
+        return saved;
+      }
       const next = { gistId, token };
-      persistAllStores(next);
+      if (saved && (saved.gistId !== gistId || saved.token !== token) && !isBadToken(saved.token)) {
+        fallbackCfg = saved;
+      } else {
+        persistAllStores(next);
+      }
       ensureHashHasCreds(next);
       return next;
     }
   }
-  let saved = null;
-  try {
-    const ls = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
-    if (ls && ls.gistId && ls.token) saved = ls;
-  } catch {}
-  if (!saved) saved = readCookieCfg();
-  if (saved) { persistAllStores(saved); ensureHashHasCreds(saved); return saved; }
+  if (saved && !isBadToken(saved.token)) { persistAllStores(saved); ensureHashHasCreds(saved); return saved; }
   return null;
 }
-async function restoreAsyncConfig() {
+async function restoreAsyncConfig(skipToken) {
+  authRestoring = true;
+  renderHeaderAndNav();
   let found = null;
   try {
-    if (window.indexedDB) {
-      found = await new Promise((resolve) => {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("cfg")) req.result.createObjectStore("cfg"); };
-        req.onerror = () => resolve(null);
-        req.onsuccess = () => {
-          try {
-            const g = req.result.transaction("cfg", "readonly").objectStore("cfg").get("creds");
-            g.onsuccess = () => resolve(g.result && g.result.gistId && g.result.token ? g.result : null);
-            g.onerror = () => resolve(null);
-          } catch { resolve(null); }
-        };
-      });
-    }
-  } catch {}
-  if (!found && "caches" in window) {
     try {
-      const c = await caches.open(CACHE_CFG_NAME);
-      const r = await c.match("/__drakars_cfg");
-      if (r) { const p = await r.json(); if (p && p.gistId && p.token) found = p; }
+      if (window.indexedDB) {
+        found = await new Promise((resolve) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("cfg")) req.result.createObjectStore("cfg"); };
+          req.onerror = () => resolve(null);
+          req.onsuccess = () => {
+            try {
+              const g = req.result.transaction("cfg", "readonly").objectStore("cfg").get("creds");
+              g.onsuccess = () => {
+                const v = g.result;
+                resolve(v && v.gistId && v.token && v.token !== skipToken && !isBadToken(v.token) ? v : null);
+              };
+              g.onerror = () => resolve(null);
+            } catch { resolve(null); }
+          };
+        });
+      }
     } catch {}
+    if (!found && "caches" in window) {
+      try {
+        const c = await caches.open(CACHE_CFG_NAME);
+        for (const key of ["./__drakars_cfg", "/__drakars_cfg"]) {
+          const r = await c.match(key);
+          if (r) {
+            const p = await r.json();
+            if (p && p.gistId && p.token && p.token !== skipToken && !isBadToken(p.token)) { found = p; break; }
+          }
+        }
+      } catch {}
+    }
+    if (found) {
+      cfg = found;
+      syncErrCode = null;
+      persistAllStores(found);
+      ensureHashHasCreds(found);
+      await sync();
+      return true;
+    }
+    return false;
+  } finally {
+    authRestoring = false;
+    renderAll();
   }
-  if (found) { cfg = found; persistAllStores(found); ensureHashHasCreds(found); await sync(); }
 }
 
 async function fetchGist() {
   if (!cfg) return null;
   const r = await fetch("https://api.github.com/gists/" + cfg.gistId, { cache: "no-store", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + cfg.token } });
-  if (!r.ok) throw new Error("HTTP " + r.status);
+  if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
   const g = await r.json();
   const txt = g.files && g.files["drakars-sync.json"] && g.files["drakars-sync.json"].content;
   return txt ? JSON.parse(txt) : null;
@@ -250,14 +318,32 @@ async function patchGist(nextData) {
     headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + cfg.token, "Content-Type": "application/json" },
     body: JSON.stringify({ files: { "drakars-sync.json": { content: JSON.stringify(nextData, null, 2) } } })
   });
-  if (!r.ok) throw new Error("HTTP " + r.status);
+  if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
 }
 async function sync() {
   if (!cfg) { renderAll(); return; }
   try {
     const remote = await fetchGist();
+    syncErrCode = null;
+    unmarkBadToken(cfg.token);
+    fallbackCfg = null;
+    persistAllStores(cfg);
+    ensureHashHasCreds(cfg);
     if (remote) { data = remote; try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch {} }
-  } catch {}
+  } catch (err) {
+    if (err && err.status === 401) {
+      const deadTok = cfg.token;
+      markBadToken(deadTok);
+      if (fallbackCfg && fallbackCfg.token !== deadTok && !isBadToken(fallbackCfg.token)) {
+        cfg = fallbackCfg;
+        fallbackCfg = null;
+        ensureHashHasCreds(cfg);
+        return sync();
+      }
+      const recovered = await restoreAsyncConfig(deadTok);
+      if (!recovered) syncErrCode = 401;
+    }
+  }
   renderAll();
 }
 async function pushOp(type, payload, mutateLocal, toastMsg) {
@@ -835,11 +921,37 @@ function saveManualCfg(e) {
   e.preventDefault();
   const g = document.getElementById("cfgGist").value.trim(), t = document.getElementById("cfgTok").value.trim();
   if (g && t) {
+    unmarkBadToken(t);
+    fallbackCfg = null;
+    syncErrCode = null;
     cfg = { gistId: g, token: t };
     persistAllStores(cfg);
     ensureHashHasCreds(cfg);
     sync();
     showToast("Conectado! Sincronizando...");
+  }
+}
+function pastePairingLinkForm(e) {
+  e.preventDefault();
+  const inp = document.getElementById("cfgFullLink");
+  const raw = inp ? inp.value.trim() : "";
+  if (!raw) return;
+  try {
+    const queryStr = raw.includes("#") ? raw.split("#")[1] : raw.includes("?") ? raw.split("?")[1] : raw;
+    const p = new URLSearchParams(queryStr);
+    const g = (p.get("gist") || "").trim(), t = (p.get("token") || "").trim();
+    if (!g || !t) { showToast("Link inválido — use o link gerado na aba Celular do PC."); return; }
+    unmarkBadToken(t);
+    fallbackCfg = null;
+    syncErrCode = null;
+    cfg = { gistId: g, token: t };
+    persistAllStores(cfg);
+    ensureHashHasCreds(cfg);
+    if (inp) inp.value = "";
+    sync();
+    showToast("Link conectado e gravado permanentemente!");
+  } catch {
+    showToast("Não foi possível ler o link.");
   }
 }
 
@@ -943,8 +1055,12 @@ function renderMain() {
   const today = new Date().toISOString().slice(0, 10), month = today.slice(0, 7);
 
   let warnHtml = "";
-  if (!cfg) {
-    warnHtml = `<div class="banner"><b>Sem pareamento ativo:</b> Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')">📱 Celular</button> para colar seu Gist/Token ou escaneie o QR Code no PC.</div>`;
+  if (authRestoring) {
+    warnHtml = `<div class="banner">Recuperando conexão salva neste aparelho...</div>`;
+  } else if (syncErrCode === 401) {
+    warnHtml = `<div class="banner" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12)"><b>Conexão expirada (401):</b> O token antigo foi revogado. Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')">📱 Celular</button> e cole o link novo do PC (ou use um Token Permanente).</div>`;
+  } else if (!cfg) {
+    warnHtml = `<div class="banner"><b>Sem pareamento ativo:</b> Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')">📱 Celular</button> para colar o link do PC ou escaneie o QR Code.</div>`;
   } else if (!data) {
     warnHtml = `<div class="banner">Carregando dados da nuvem...</div>`;
   } else if (!(d.pcLastSeenAt && (Date.now() - d.pcLastSeenAt) < 70000)) {
@@ -1679,18 +1795,39 @@ function renderMain() {
         <form class="form-row" style="margin-bottom:0" onsubmit="launchPcAppForm(event)"><input class="inp" id="pcAppInp" placeholder="Outro comando, app ou URL..." /><button class="btn-go" type="submit">Abrir</button></form>
       </div>`;
   } else if (subTab === "mobile") {
+    const tokStr = cfg && cfg.token ? String(cfg.token) : "";
+    const isPermTok = tokStr.startsWith("ghp_") || tokStr.startsWith("github_pat_");
+    const isTempCli = tokStr.startsWith("gho_");
+    const permBadge = !cfg
+      ? `<span class="badge amber">Desconectado</span>`
+      : syncErrCode === 401
+        ? `<span class="badge rose">Token Expirado (401)</span>`
+        : isPermTok
+          ? `<span class="badge green">🔒 Token Permanente (não expira)</span>`
+          : isTempCli
+            ? `<span class="badge amber">⚠️ Token temporário gh CLI</span>`
+            : `<span class="badge green">Conectado</span>`;
+
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">📱 Celular &amp; Widget iPhone</div><div class="view-sub">Sincronização Gist e Casinha 2D na Tela Inicial</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">📱 Celular &amp; Widget iPhone</div><div class="view-sub">Conexão persistente 4G/5G e Casinha 2D</div></div></div>
       <div class="card">
         <div class="panel-hdr"><span>Widget 2D do iPhone (Scriptable)</span><span class="badge green">3 Casas de Hogwarts</span></div>
-        <div class="row-sub" style="margin-bottom:10px">Escolha Sonserina (CDHU), Grifinória (Home) ou Corvinal (Dev) em 6 cenários de Hogwarts com tarefas ao vivo.</div>
+        <div class="row-sub" style="margin-bottom:10px">Escolha Sonserina (CDHU), Grifinória (Home) ou Corvinal (Dev) em 6 cenários de Hogwarts com tarefas ao vivo e login automático ao tocar.</div>
         <button class="btn-go" style="width:100%" onclick="openWidgetModal()">🏠 Configurar &amp; Copiar Widget 2D</button>
       </div>
       <div class="card">
-        <div class="panel-hdr"><span>Conexão Nuvem (GitHub Gist)</span><span class="badge ${cfg ? "green" : "amber"}">${cfg ? "Conectado" : "Desconectado"}</span></div>
+        <div class="panel-hdr"><span>Conexão Nuvem (GitHub Gist)</span>${permBadge}</div>
+        ${isTempCli ? `<div class="row-sub" style="color:#FDE68A;margin-bottom:8px">Dica para nunca deslogar: no Drakars PC (aba Celular), clique em <b>Criar Token Permanente</b> e cole o token lá — depois escaneie o QR Code 1 única vez.</div>` : ""}
+        <form onsubmit="pastePairingLinkForm(event)" style="margin-bottom:10px">
+          <div class="row-sub" style="margin-bottom:4px">Colar Link Completo do PC (atualiza tudo com 1 toque):</div>
+          <div class="form-row" style="margin-bottom:0">
+            <input class="inp" id="cfgFullLink" placeholder="https://gustavohenriquemm.github.io/drakars-mobile/#gist=..." />
+            <button class="btn-go" type="submit">Conectar</button>
+          </div>
+        </form>
         <form onsubmit="saveManualCfg(event)">
           <div class="form-row"><input class="inp" id="cfgGist" placeholder="Gist ID" value="${esc(cfg ? cfg.gistId : "")}" /></div>
-          <div class="form-row"><input class="inp" id="cfgTok" type="password" placeholder="Token GitHub (gist)" value="${esc(cfg ? cfg.token : "")}" /></div>
+          <div class="form-row"><input class="inp" id="cfgTok" type="password" placeholder="Token GitHub (ghp_ ou github_pat_)" value="${esc(cfg ? cfg.token : "")}" /></div>
           <button class="btn-go" style="width:100%" type="submit">Salvar &amp; Conectar</button>
         </form>
       </div>`;

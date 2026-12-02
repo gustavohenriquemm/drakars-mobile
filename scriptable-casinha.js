@@ -730,10 +730,16 @@ function drawRoomScene(W, H, isSmall, house, scene, spriteImg, tasksInfo) {
   return ctx.getImage();
 }
 
+function buildAuthHash() {
+  return GIST_ID && GITHUB_TOKEN
+    ? `#gist=${encodeURIComponent(GIST_ID)}&token=${encodeURIComponent(GITHUB_TOKEN)}`
+    : "";
+}
+
 function buildFallbackWidget(house, sceneId, errMsg) {
   const w = new ListWidget();
   w.backgroundColor = new Color("#0E1013");
-  w.url = `${BASE_URL}/assistente.html?house=${house.id}&scene=${sceneId || "auto"}`;
+  w.url = `${BASE_URL}/assistente.html?house=${house.id}&scene=${sceneId || "auto"}${buildAuthHash()}`;
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   const t = w.addText("Casinha Drakars");
   t.textColor = new Color("#FFFFFF");
@@ -771,7 +777,7 @@ try {
   widget = new ListWidget();
   widget.backgroundImage = bgImage;
   widget.setPadding(0, 0, 0, 0);
-  widget.url = `${BASE_URL}/assistente.html?house=${house.id}&scene=${scene.id}`;
+  widget.url = `${BASE_URL}/assistente.html?house=${house.id}&scene=${scene.id}${buildAuthHash()}`;
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 } catch (err) {
   widget = buildFallbackWidget(house, scene.id, err && err.message ? err.message : "");
