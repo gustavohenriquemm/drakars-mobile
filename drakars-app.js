@@ -6,45 +6,57 @@ const CFG_KEY = "drakars_cloud_cfg", COOKIE_CFG_KEY = "drakars_cloud_cfg_v1", ID
 const DATA_KEY = "drakars_cloud_data", MOD_KEY = "drakars_mob_mod", SCENE_KEY = "drakars_mob_scene", BAD_TOK_KEY = "drakars_bad_tokens";
 const PC_HEARTBEAT_FILE = "drakars-pc-status.json";
 const PC_ONLINE_WINDOW_MS = 120_000;
+const ICON_PATHS = {
+  "menu": "M4 6h16M4 12h11M4 18h16",
+  "close": "m6 6 12 12M18 6 6 18",
+  "refresh": "M19 10a7 7 0 1 0 0 6m0-11v5h-5",
+  "home": "m3 11 9-7 9 7M6 10v10h12V10m-8 10v-5h4v5",
+  "work": "M4 8h16v12H4zM9 8V5h6v3M4 13h16m-9 0v2h2v-2",
+  "dev": "m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14",
+  "projects": "M3 7h7l2 2h9v10H3z",
+  "gallery": "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h.01",
+  "chat": "M4 5h16v11H9l-5 4zM8 9h8m-8 3h5",
+  "memory": "M6 4h12v16H6zM9 8h6m-6 4h6m-6 4h3",
+  "music": "M9 18V6l11-2v12M9 17c-5-2-7 3-3 3 2 0 3-1 3-3Zm11-2c-5-2-7 3-3 3 2 0 3-1 3-3Z",
+  "mobile": "M7 3h10v18H7zM11 17h2",
+  "mypc": "M3 5h18v12H3zM8 21h8m-4-4v4",
+  "systems": "M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01",
+  "tasks": "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  "snippets": "M4 6h16v12H4zm0 1 8 6 8-6",
+  "clipboard": "M8 5H5v15h14V5h-3M8 4h8v4H8zM8 12h8m-8 4h6",
+  "routines": "m13 3-8 11h6l-1 7 9-11h-6z",
+  "reminders": "M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zm5 3h4",
+  "timers": "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-8V8m-3-6h6",
+  "calendar": "M4 6h16v14H4zm0 5h16M8 3v5m8-5v5",
+  "finance": "M3 6h18v13H3zm0 4h18m-4 5h2",
+  "shopping": "M3 5h2l2 10h11l2-7H6m3 11h.01m8 0h.01",
+  "habits": "M12 3c2 4 6 7 6 11a6 6 0 1 1-12 0c0-4 4-7 6-11Z",
+  "leads": "M8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 7a5 5 0 0 1 10 0m3-7a3 3 0 1 0 0-6m0 8a5 5 0 0 1 5 5",
+  "reels": "M4 9h16v11H4zm0 0L3 6l16-3 1 3m-9 6 5 2.5-5 2.5z",
+  "upload": "M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5",
+  "link": "m10 14 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 6a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1",
+  "trash": "M4 7h16m-13 0 1 13h8l1-13m-8 0V4h6v3m-5 3v7m4-7v7",
+  "mic": "M10 5a2 2 0 0 1 4 0v7a2 2 0 0 1-4 0Zm-3 6v1a5 5 0 0 0 10 0v-1m-5 6v4m-3 0h6",
+  "speaker": "M4 9h4l4-4v14l-4-4H4zm11 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"
+};
+function icon(name) {
+  return `<svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name] || ICON_PATHS.tasks}"/></svg>`;
+}
 const BANK_COLORS = { nubank:"#820AD1", itau:"#EC7000", bradesco:"#CC092F", santander:"#EC0000", bb:"#FFCC00", caixa:"#005CA9", inter:"#FF7A00", c6:"#27272A", btg:"#001E62", xp:"#FFD000", mercadopago:"#009EE3", picpay:"#21C25E", pagbank:"#00A868", sicredi:"#3FA110", sicoob:"#003641", wise:"#9FE870", nomad:"#C9A227" };
 
 const THEMES = {
-  work: {
-    label: "Trabalho CDHU", badge: "🐍 Sonserina • Trabalho CDHU",
-    sub: "Sistemas CDHU, produtividade & Meu PC",
-    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(126,232,35,.16), rgba(16,185,129,.05) 48%, transparent 74%)",
-    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(126,232,35,.16), transparent 68%)",
-    wave: "linear-gradient(110deg, transparent 0%, rgba(126,232,35,.26) 45%, rgba(16,185,129,.16) 55%, transparent 100%)",
-    indBg: "linear-gradient(135deg,#253816,#182C18)", indBorder: "rgba(126,232,35,.50)", indGlow: "0 0 12px rgba(126,232,35,.24)",
-    activeText: "#9AF549", badgeBg: "background:#233217;border-color:rgba(126,232,35,.35);color:#9AF549",
-  },
-  home: {
-    label: "Modo Home", badge: "🦁 Grifinória • Modo Home",
-    sub: "Finanças do casal, calendário, compras & Hogwarts 2D",
-    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(251,113,133,.19), rgba(245,158,11,.05) 48%, transparent 74%)",
-    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(251,113,133,.18), transparent 68%)",
-    wave: "linear-gradient(110deg, transparent 0%, rgba(251,113,133,.28) 45%, rgba(245,158,11,.18) 55%, transparent 100%)",
-    indBg: "linear-gradient(135deg,#3E192D,#311B22)", indBorder: "rgba(251,113,133,.55)", indGlow: "0 0 12px rgba(251,113,133,.28)",
-    activeText: "#FDA4AF", badgeBg: "background:#351A2A;border-color:rgba(251,113,133,.35);color:#FDA4AF",
-  },
-  dev: {
-    label: "Dev Studio", badge: "🦅 Corvinal • Dev Studio",
-    sub: "Ideias de Reels, Portfólio de sites, Contato10 & propostas",
-    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(56,189,248,.22), rgba(37,99,235,.08) 48%, transparent 74%)",
-    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(56,189,248,.22), transparent 68%)",
-    wave: "linear-gradient(110deg, transparent 0%, rgba(56,189,248,.30) 45%, rgba(37,99,235,.22) 55%, transparent 100%)",
-    indBg: "linear-gradient(135deg,#1E3A8A,#172554)", indBorder: "rgba(56,189,248,.62)", indGlow: "0 0 14px rgba(56,189,248,.34)",
-    activeText: "#7DD3FC", badgeBg: "background:#162544;border-color:rgba(56,189,248,.42);color:#7DD3FC",
-  }
+  work: { badge: "Sonserina · Trabalho CDHU", sub: "Sistemas e produtividade" },
+  home: { badge: "Grifinória · Home", sub: "Finanças e calendário" },
+  dev: { badge: "Corvinal · Dev Studio", sub: "Portfólio, ideias e contatos" },
 };
 
 const SCENES_HP = [
-  { id: "station", label: "🚂 Estação 9¾" },
-  { id: "quidditch", label: "🧹 Quadribol" },
-  { id: "classroom", label: "🧪 Sala de Aula" },
-  { id: "myrtle", label: "👻 Murta Que Geme" },
-  { id: "greathall", label: "🕯️ Salão Principal" },
-  { id: "commonroom", label: "🔥 Sala Comunal" },
+  { id: "station", label: " Estação 9¾" },
+  { id: "quidditch", label: " Quadribol" },
+  { id: "classroom", label: " Sala de Aula" },
+  { id: "myrtle", label: " Murta Que Geme" },
+  { id: "greathall", label: " Salão Principal" },
+  { id: "commonroom", label: " Sala Comunal" },
 ];
 
 const HOUSE_COLORS = {
@@ -84,23 +96,25 @@ const DEFAULT_GAL_FOLDERS = ["Nail Design", "Hamburgueria", "Clínicas", "Sites"
 
 const REEL_ORDER = ["ideia", "roteiro", "gravando", "editando", "postado"];
 const REEL_META = {
-  ideia: { lbl: "💡 Ideia", cls: "sky" },
-  roteiro: { lbl: "📝 Roteiro", cls: "purple" },
-  gravando: { lbl: "🎬 Gravando", cls: "rose" },
-  editando: { lbl: "✂️ Editando", cls: "amber" },
-  postado: { lbl: "🚀 Postado", cls: "green" },
+  ideia: { lbl: " Ideia", cls: "sky" },
+  roteiro: { lbl: " Roteiro", cls: "purple" },
+  gravando: { lbl: " Gravando", cls: "rose" },
+  editando: { lbl: " Editando", cls: "amber" },
+  postado: { lbl: " Postado", cls: "green" },
 };
 const LEAD_ORDER = ["novo", "contato", "proposta", "fechado", "perdido"];
 const LEAD_META = {
-  novo: { lbl: "🆕 Novo", cls: "sky" },
-  contato: { lbl: "💬 Em contato", cls: "amber" },
-  proposta: { lbl: "📄 Proposta", cls: "purple" },
-  fechado: { lbl: "✅ Fechado", cls: "green" },
-  perdido: { lbl: "❌ Perdido", cls: "rose" },
+  novo: { lbl: " Novo", cls: "sky" },
+  contato: { lbl: " Em contato", cls: "amber" },
+  proposta: { lbl: " Proposta", cls: "purple" },
+  fechado: { lbl: " Fechado", cls: "green" },
+  perdido: { lbl: " Perdido", cls: "rose" },
 };
 
 let cfg = null, fallbackCfg = null, authRestoring = false, syncErrCode = null, data = null, mode = "work", subTab = "home", activity = "patrol", reaction = "idle";
 let pcLastSeenAt = 0;
+let galleryPhoto = { uploading: false, id: "", status: "" };
+let galleryPhotoFolder = "Referências";
 let currentScene = "station", customBubble = "", startledTimer = null, localMsgs = [];
 let uiState = {
   reelFilter: "all", reelForm: false, reelEditId: null, reelExpanded: {},
@@ -322,10 +336,13 @@ async function fetchGist() {
   return { snapshot, lastSeenAt };
 }
 async function patchGist(nextData) {
-  const r = await fetch("https://api.github.com/gists/" + cfg.gistId, {
+  return patchGistFiles({ "drakars-sync.json": { content: JSON.stringify(nextData, null, 2) } });
+}
+async function patchGistFiles(files, connection = cfg) {
+  const r = await fetch("https://api.github.com/gists/" + connection.gistId, {
     method: "PATCH",
-    headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + cfg.token, "Content-Type": "application/json" },
-    body: JSON.stringify({ files: { "drakars-sync.json": { content: JSON.stringify(nextData, null, 2) } } })
+    headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + connection.token, "Content-Type": "application/json" },
+    body: JSON.stringify({ files })
   });
   if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
 }
@@ -342,6 +359,10 @@ async function sync() {
       pcLastSeenAt = remote.lastSeenAt;
       if (remote.snapshot) {
         data = remote.snapshot;
+        if (galleryPhoto.id && data.gallery?.some((item) => item.fileName?.endsWith(`/mobile-${galleryPhoto.id}.jpg`))) {
+          galleryPhoto.id = "";
+          galleryPhoto.status = "Foto salva na galeria.";
+        }
         try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch {}
       }
     }
@@ -392,9 +413,9 @@ function renderCompanionSvg(size, wsMode, act, react, uid) {
   const eyes = isAsleep ? `<g stroke="#1E0E04" stroke-width="2.1" stroke-linecap="round"><path d="M30 43Q33.5 45.5 37 43"/><path d="M43 43Q46.5 45.5 50 43"/></g>` : startled ? `<g><circle cx="33.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="46.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="33.5" cy="41.5" r="1.5" fill="#180C04"/><circle cx="46.5" cy="41.5" r="1.5" fill="#180C04"/></g>` : `<g class="drakars-eye-blink"><ellipse cx="33.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="46.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="33.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><ellipse cx="46.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><circle cx="34.1" cy="41.2" r="0.6" fill="#FFF"/><circle cx="47.1" cy="41.2" r="0.6" fill="#FFF"/></g>`;
   const mouth = startled ? `<ellipse cx="40" cy="51.5" rx="4.2" ry="4.6" fill="#1D0E05" stroke="#2E1809" stroke-width="1.2"/>` : isAsleep ? `<circle cx="40" cy="51" r="2.2" fill="#1D0E05"/>` : `<path d="M29 49.5C34 53.5 46 53.5 51 49.5C47 56 33 56 29 49.5Z" fill="#1D0E05" stroke="#2E1809" stroke-width="1.1"/>`;
   const prop = act === "spell" && !isAsleep
-    ? `<g><line x1="65" y1="62" x2="82" y2="38" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/><circle cx="83" cy="36" r="3" fill="${ribbonTrim}"/><path d="M74 22L75.5 25.5L79 27L75.5 28.5L74 32L72.5 28.5L69 27L72.5 25.5Z" fill="${ribbonTrim}" class="sorting-sparkle"/><path d="M84 48L85.2 50.5L87.8 51.5L85.2 52.5L84 55L82.8 52.5L80.2 51.5L82.8 50.5Z" fill="#FDE68A" class="sorting-sparkle"/></g>`
+    ? `<g><line x1="65" y1="62" x2="82" y2="38" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/><circle cx="83" cy="36" r="3" fill="${ribbonTrim}"/><path d="M74 22L75.5 25.5L79 27L75.5 28.5L74 32L72.5 28.5L69 27L72.5 25.5Z" fill="${ribbonTrim}" class="sorting-sparkle"/><path d="M84 48L85.2 50.5L87.8 51.5L85.2 52.5L84 55L82.8 52.5L80.2 51.5L82.8 50.5Z" fill="#765420" class="sorting-sparkle"/></g>`
     : act === "coffee" && !isAsleep
-    ? `<g><rect x="69" y="50" width="14" height="12" rx="3" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/><path d="M83 53C87 53 87 59 83 59" stroke="#FDE68A" stroke-width="1.8" fill="none"/><rect x="71" y="51.5" width="10" height="2.4" rx="1" fill="#78350F"/><path d="M73 46Q75 42 73 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/><path d="M78 46Q80 42 78 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/></g>`
+    ? `<g><rect x="69" y="50" width="14" height="12" rx="3" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/><path d="M83 53C87 53 87 59 83 59" stroke="#765420" stroke-width="1.8" fill="none"/><rect x="71" y="51.5" width="10" height="2.4" rx="1" fill="#78350F"/><path d="M73 46Q75 42 73 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/><path d="M78 46Q80 42 78 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/></g>`
     : act === "reading" && !isAsleep
     ? `<g><path d="M67 49L77 46L87 49V62L77 59L67 62Z" fill="#FEF3C7" stroke="#92400E" stroke-width="1.2"/><line x1="77" y1="46" x2="77" y2="59" stroke="#B45309" stroke-width="1"/></g>`
     : "";
@@ -420,11 +441,11 @@ function drawStageScene(canvas, sceneId) {
   const candle = (x, y, h = 12, g = "#FDE047") => { fOval(x - 7, y - 9, 14, 14, g, .25); fRect(x - 2, y, 4, h, "#FEF3C7", .95); fOval(x - 1.5, y - 6, 3, 5, "#FBBF24"); };
 
   if (sceneId === "quidditch") {
-    ["#0F172A", "#1E3A8A", "#2563EB", "#38BDF8", "#FDE68A"].forEach((c, i) => fRect(0, i * 22, W, 23, c));
+    ["#0F172A", "#1E3A8A", "#2563EB", "#38BDF8", "#765420"].forEach((c, i) => fRect(0, i * 22, W, 23, c));
     fOval(360, 14, 24, 24, "#FEF08A", .9);
     [[26, "#B91C1C", "#FBBF24"], [110, "#15803D", "#CBD5E1"], [194, "#1D4ED8", "#D97706"], [280, "#CA8A04", "#18181B"]].forEach(([x, c, tr]) => {
       fRect(x, 68, 28, 40, c); fRect(x, 76, 28, 5, tr); fPoly([[x - 2, 68], [x + 14, 50], [x + 30, 68]], "#451A03");
-      sLine(x + 14, 40, x + 14, 52, 1.5, "#FDE68A"); fPoly([[x + 14, 40], [x + 27, 44], [x + 14, 48]], c);
+      sLine(x + 14, 40, x + 14, 52, 1.5, "#765420"); fPoly([[x + 14, 40], [x + 27, 44], [x + 14, 48]], c);
     });
     fRect(0, 104, W, H - 104, "#166534");
     for (let x = 0; x < W; x += 36) fRect(x, 104, 18, H - 104, "#15803D", .9);
@@ -459,7 +480,7 @@ function drawStageScene(canvas, sceneId) {
     fOval(260, 12, 34, 22, "#F1F5F9", .75); fOval(288, 6, 46, 26, "#FFF", .68); fOval(242, 26, 28, 20, "#E2E8F0", .8);
     fRect(268, 46, 184, 64, "#B91C1C"); fRect(230, 52, 64, 54, "#991B1B"); fRect(240, 38, 18, 18, "#18181B"); fRect(237, 35, 24, 5, "#D97706");
     fOval(236, 54, 40, 48, "#18181B"); fOval(250, 61, 14, 14, "#FEF08A"); fOval(214, 52, 44, 32, "#FEF08A", .16);
-    fRect(242, 82, 30, 11, "#DC2626"); ctx.fillStyle = "#FDE68A"; ctx.font = "bold 9px sans-serif"; ctx.fillText("5972", 246, 91);
+    fRect(242, 82, 30, 11, "#DC2626"); ctx.fillStyle = "#765420"; ctx.font = "bold 9px sans-serif"; ctx.fillText("5972", 246, 91);
     [252, 290, 334, 378].forEach((rx) => fOval(rx, 100, 16, 16, "#18181B"));
     sLine(260, 108, 386, 108, 2.5, "#FACC15");
   } else if (sceneId === "greathall") {
@@ -500,59 +521,59 @@ function getModuleNavItems(m) {
   const actReels = (d.reels || []).filter((r) => r.status !== "postado").length;
 
   const commonTail = [
-    { id: "projects", ico: "📁", lbl: "Portfólio", badge: (d.projects || []).length || undefined },
-    { id: "gallery", ico: "🖼️", lbl: "Galeria", badge: (d.gallery || []).length || undefined },
-    { id: "chat", ico: "💬", lbl: "Conversa" },
-    { id: "memory", ico: "🧠", lbl: "Memória", badge: (d.memories || []).length || undefined },
-    { id: "music", ico: "🎵", lbl: "Música" },
-    { id: "mobile", ico: "📱", lbl: "Celular & Widget", badge: cfg ? "ON" : undefined },
-    { id: "mypc", ico: "💻", lbl: "Meu PC" },
+    { id: "projects", lbl: "Portfólio", badge: (d.projects || []).length || undefined },
+    { id: "gallery", lbl: "Galeria", badge: (d.gallery || []).length || undefined },
+    { id: "chat", lbl: "Conversa" },
+    { id: "memory", lbl: "Memória", badge: (d.memories || []).length || undefined },
+    { id: "music", lbl: "Música" },
+    { id: "mobile", lbl: "Celular & Widget", badge: cfg ? "ON" : undefined },
+    { id: "mypc", lbl: "Meu PC" },
   ];
 
   if (m === "work") {
     return [
-      { id: "home", ico: "🏠", lbl: "Início" },
-      { id: "systems", ico: "🖥️", lbl: "Sistemas CDHU", badge: syss.length ? `${sysOn}/${syss.length}` : undefined },
-      { id: "tasks", ico: "☑️", lbl: "Tarefas", badge: pendTasks || undefined },
-      { id: "snippets", ico: "✉️", lbl: "Textos", badge: (d.snippets || []).length || undefined },
-      { id: "clipboard", ico: "📋", lbl: "Copiados", badge: (d.clipboard || []).length || undefined },
-      { id: "routines", ico: "⚡", lbl: "Rotinas", badge: (d.routines || []).length || undefined },
-      { id: "reminders", ico: "🔔", lbl: "Lembretes", badge: activeRems || undefined },
-      { id: "timers", ico: "⏱️", lbl: "Timers", badge: runTimers || undefined },
+      { id: "home", lbl: "Início" },
+      { id: "systems", lbl: "Sistemas CDHU", badge: syss.length ? `${sysOn}/${syss.length}` : undefined },
+      { id: "tasks", lbl: "Tarefas", badge: pendTasks || undefined },
+      { id: "snippets", lbl: "Textos", badge: (d.snippets || []).length || undefined },
+      { id: "clipboard", lbl: "Copiados", badge: (d.clipboard || []).length || undefined },
+      { id: "routines", lbl: "Rotinas", badge: (d.routines || []).length || undefined },
+      { id: "reminders", lbl: "Lembretes", badge: activeRems || undefined },
+      { id: "timers", lbl: "Timers", badge: runTimers || undefined },
       ...commonTail,
     ];
   }
   if (m === "home") {
     return [
-      { id: "home", ico: "🏠", lbl: "Início" },
-      { id: "calendar", ico: "📅", lbl: "Calendário", badge: monthEv || undefined },
-      { id: "finance", ico: "💰", lbl: "Financeiro", badge: unpaidBills ? `${unpaidBills}!` : undefined },
-      { id: "shopping", ico: "🛒", lbl: "Compras", badge: pendShop || undefined },
-      { id: "tasks", ico: "☑️", lbl: "Tarefas", badge: pendTasks || undefined },
-      { id: "reminders", ico: "🔔", lbl: "Lembretes", badge: activeRems || undefined },
-      { id: "habits", ico: "💧", lbl: "Hábitos", badge: habs.length ? `${habsDone}/${habs.length}` : undefined },
-      { id: "timers", ico: "⏱️", lbl: "Timers", badge: runTimers || undefined },
+      { id: "home", lbl: "Início" },
+      { id: "calendar", lbl: "Calendário", badge: monthEv || undefined },
+      { id: "finance", lbl: "Financeiro", badge: unpaidBills ? `${unpaidBills}!` : undefined },
+      { id: "shopping", lbl: "Compras", badge: pendShop || undefined },
+      { id: "tasks", lbl: "Tarefas", badge: pendTasks || undefined },
+      { id: "reminders", lbl: "Lembretes", badge: activeRems || undefined },
+      { id: "habits", lbl: "Hábitos", badge: habs.length ? `${habsDone}/${habs.length}` : undefined },
+      { id: "timers", lbl: "Timers", badge: runTimers || undefined },
       ...commonTail,
     ];
   }
   return [
-    { id: "home", ico: "🏠", lbl: "Início" },
-    { id: "leads", ico: "👥", lbl: "Contato10 & Leads", badge: actLeads || undefined },
-    { id: "reels", ico: "🎬", lbl: "Ideias de Reels", badge: actReels || undefined },
-    { id: "projects", ico: "📁", lbl: "Portfólio", badge: (d.projects || []).length || undefined },
-    { id: "gallery", ico: "🖼️", lbl: "Galeria", badge: (d.gallery || []).length || undefined },
-    { id: "snippets", ico: "✉️", lbl: "Propostas & Textos", badge: (d.snippets || []).length || undefined },
-    { id: "tasks", ico: "☑️", lbl: "Tarefas Dev", badge: pendTasks || undefined },
-    { id: "reminders", ico: "🔔", lbl: "Lembretes", badge: activeRems || undefined },
-    { id: "timers", ico: "⏱️", lbl: "Timers", badge: runTimers || undefined },
+    { id: "home", lbl: "Início" },
+    { id: "leads", lbl: "Contato10 & Leads", badge: actLeads || undefined },
+    { id: "reels", lbl: "Ideias de Reels", badge: actReels || undefined },
+    { id: "projects", lbl: "Portfólio", badge: (d.projects || []).length || undefined },
+    { id: "gallery", lbl: "Galeria", badge: (d.gallery || []).length || undefined },
+    { id: "snippets", lbl: "Propostas & Textos", badge: (d.snippets || []).length || undefined },
+    { id: "tasks", lbl: "Tarefas Dev", badge: pendTasks || undefined },
+    { id: "reminders", lbl: "Lembretes", badge: activeRems || undefined },
+    { id: "timers", lbl: "Timers", badge: runTimers || undefined },
     ...commonTail.filter((c) => c.id !== "projects" && c.id !== "gallery"),
   ];
 }
 
 function getBottomTabsForMode(m) {
-  if (m === "home") return [["home", "🏠 Início"], ["finance", "💰 Azul"], ["calendar", "📅 Agenda"], ["shopping", "🛒 Compras"], ["tasks", "☑️ Tarefas"]];
-  if (m === "dev") return [["home", "🏠 Início"], ["reels", "🎬 Reels"], ["leads", "👥 Leads"], ["projects", "📁 Sites"], ["gallery", "🖼️ Galeria"]];
-  return [["home", "🏠 Início"], ["tasks", "☑️ Tarefas"], ["systems", "🖥️ CDHU"], ["projects", "📁 Sites"], ["mypc", "💻 Meu PC"]];
+  if (m === "home") return [["home", " Início"], ["finance", " Azul"], ["calendar", " Agenda"], ["shopping", " Compras"], ["tasks", " Tarefas"]];
+  if (m === "dev") return [["home", " Início"], ["reels", " Reels"], ["leads", " Leads"], ["projects", " Sites"], ["gallery", " Galeria"]];
+  return [["home", " Início"], ["tasks", " Tarefas"], ["systems", " CDHU"], ["projects", " Sites"], ["mypc", " Meu PC"]];
 }
 
 // ---------------- Companion & Drawer Actions ----------------
@@ -561,11 +582,6 @@ function setMode(next) {
   mode = next;
   localStorage.setItem(MOD_KEY, next);
   if (prev !== next) {
-    const sw = document.getElementById("waveSweep");
-    sw.style.background = THEMES[next].wave;
-    sw.classList.remove("play");
-    void sw.offsetWidth;
-    sw.classList.add("play");
     customBubble = "";
     evaluateAutonomousCompanion(true);
   }
@@ -579,14 +595,45 @@ function setSubTab(t) {
   renderAll();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-function openDrawer() {
-  document.getElementById("drawerBg").classList.add("open");
-  document.getElementById("sidebarDrawer").classList.add("open");
+const drawer = document.getElementById("sidebarDrawer");
+const drawerTrigger = document.getElementById("menuTrigger");
+const drawerEdge = document.getElementById("drawerEdge");
+const pointerMenu = matchMedia("(hover: hover) and (pointer: fine)");
+let drawerCloseTimer;
+function openDrawer(hover = false) {
+  clearTimeout(drawerCloseTimer);
+  if (drawer.classList.contains("open") && hover) return;
+  drawer.classList.toggle("hover-open", hover);
+  document.getElementById("drawerBg").classList.toggle("open", !hover);
+  drawer.classList.add("open");
+  drawerTrigger.setAttribute("aria-expanded", "true");
 }
 function closeDrawer() {
   document.getElementById("drawerBg").classList.remove("open");
-  document.getElementById("sidebarDrawer").classList.remove("open");
+  drawer.classList.remove("open", "hover-open");
+  drawerTrigger.setAttribute("aria-expanded", "false");
 }
+function openDrawerOnPointer() {
+  if (pointerMenu.matches) openDrawer(true);
+}
+function scheduleDrawerClose() {
+  if (!drawer.classList.contains("hover-open")) return;
+  clearTimeout(drawerCloseTimer);
+  drawerCloseTimer = setTimeout(closeDrawer, 240);
+}
+for (const target of [drawerTrigger, drawerEdge]) {
+  target.addEventListener("pointerenter", openDrawerOnPointer);
+  target.addEventListener("pointerleave", scheduleDrawerClose);
+  target.addEventListener("wheel", openDrawerOnPointer, { passive: true });
+}
+drawer.addEventListener("pointerenter", () => clearTimeout(drawerCloseTimer));
+drawer.addEventListener("pointerleave", scheduleDrawerClose);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && drawer.classList.contains("open")) {
+    closeDrawer();
+    drawerTrigger.focus();
+  }
+});
 function selectScene(id) {
   currentScene = id;
   localStorage.setItem(SCENE_KEY, id);
@@ -840,7 +887,7 @@ function addReminderForm(e) {
 }
 function addHabitForm(e) {
   e.preventDefault();
-  const icon = document.getElementById("habIco").value.trim() || "✨";
+  const icon = "";
   const title = document.getElementById("habTitle").value.trim();
   if (!title) return;
   document.getElementById("habTitle").value = "";
@@ -993,6 +1040,68 @@ function deleteGalleryFolderMobile(name, ev) {
     if (uiState.galFolder && uiState.galFolder.toLowerCase() === name.toLowerCase()) uiState.galFolder = null;
   }, "Pasta removida!");
 }
+function chooseGalleryPhoto() {
+  if (!cfg) { showToast("Pareie o celular com o Drakars antes de enviar."); return; }
+  if (galleryPhoto.uploading) return;
+  galleryPhotoFolder = uiState.galFolder || "Referências";
+  document.getElementById("galleryPhotoInput").click();
+}
+
+async function prepareGalleryPhoto(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Formato de foto incompatível. Tente JPEG ou PNG."));
+      image.src = objectUrl;
+    });
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !image.naturalWidth || !image.naturalHeight) throw new Error("Não foi possível abrir a foto.");
+    const maxSide = Math.max(image.naturalWidth, image.naturalHeight);
+    for (const size of [1600, 1200, 900, 650, 460]) {
+      const ratio = Math.min(1, size / maxSide);
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.84, 0.70, 0.56]) {
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        if (dataUrl.startsWith("data:image/jpeg;base64,") && dataUrl.length <= 180000) return dataUrl;
+      }
+    }
+    throw new Error("A foto é grande demais para enviar.");
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+async function uploadGalleryPhoto(event) {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  input.value = "";
+  if (!file || !cfg || galleryPhoto.uploading) return;
+  const connection = cfg;
+  const folder = galleryPhotoFolder;
+  const id = crypto.randomUUID();
+  galleryPhoto = { id: "", uploading: true, status: "Preparando e enviando a foto…" };
+  if (subTab === "gallery") renderMain();
+  try {
+    const dataUrl = await prepareGalleryPhoto(file);
+    const title = file.name.replace(/\.[^.]+$/, "").trim().slice(0, 100) || "Foto do celular";
+    await patchGistFiles({ [`drakars-photo-${id}.json`]: { content: JSON.stringify({ title, folder, dataUrl }) } }, connection);
+    galleryPhoto = { id, uploading: false, status: "Foto enviada. Aparecerá na pasta assim que o PC sincronizar." };
+    if (subTab === "gallery") { uiState.galFolder = folder; uiState.galSearch = ""; }
+    void sync();
+  } catch (error) {
+    const status = error.status ? "Não foi possível enviar a foto. Confira a conexão e tente novamente." : error.message || "Falha ao enviar a foto.";
+    galleryPhoto = { id: "", uploading: false, status };
+  }
+  if (subTab === "gallery") renderMain();
+}
+
 function addGalleryUrlForm(e) {
   e.preventDefault();
   const urlInp = document.getElementById("galLinkInp");
@@ -1023,9 +1132,7 @@ function isPcOnline() {
 
 // ---------------- Render Header, Drawer & Tabs ----------------
 function renderHeaderAndNav() {
-  const t = THEMES[mode];
-  document.getElementById("ambientWash").style.background = t.ambient;
-  document.getElementById("sidebarWash").style.background = t.sidebarWash;
+  document.body.dataset.workspace = mode;
   document.getElementById("headerAvatarBox").innerHTML = renderCompanionSvg(40, mode, activity, reaction, "hdr");
 
   const pcOnline = isPcOnline();
@@ -1045,27 +1152,24 @@ function renderHeaderAndNav() {
   const idx = mode === "work" ? 0 : mode === "home" ? 1 : 2;
   const ind = document.getElementById("switchInd");
   ind.style.transform = `translateX(${idx * 100}%)`;
-  ind.style.background = t.indBg;
-  ind.style.borderColor = t.indBorder;
-  ind.style.boxShadow = t.indGlow;
   ["work", "home", "dev"].forEach((m) => {
-    document.getElementById("sw-" + m).style.color = mode === m ? THEMES[m].activeText : "rgba(255,255,255,.55)";
+    document.getElementById("sw-" + m).setAttribute("aria-pressed", String(mode === m));
   });
 
   const modTabs = getModuleNavItems(mode);
   document.getElementById("quickTabStrip").innerHTML = modTabs.map((it) => `
     <button type="button" class="tstrip-btn ${subTab === it.id ? "act" : ""}" onclick="setSubTab('${it.id}')">
-      <span>${it.ico}</span><span>${it.lbl}</span>${it.badge !== undefined ? `<span class="tstrip-badge">${esc(it.badge)}</span>` : ""}
+      ${icon(it.id)}<span>${it.lbl}</span>${it.badge !== undefined ? `<span class="tstrip-badge">${esc(it.badge)}</span>` : ""}
     </button>`).join("");
 
   document.getElementById("drawerNav").innerHTML = modTabs.map((it) => `
     <button type="button" class="dnav-item ${subTab === it.id ? "act" : ""}" onclick="setSubTab('${it.id}')">
-      <span>${it.ico} &nbsp;${it.lbl}</span>
+      <span>${icon(it.id)} ${it.lbl}</span>
       ${it.badge !== undefined ? `<span class="dnav-badge">${esc(it.badge)}</span>` : ""}
     </button>`).join("");
 
   document.getElementById("bottomNav").innerHTML = getBottomTabsForMode(mode)
-    .map(([id, lbl]) => `<button class="bnav-btn ${subTab === id ? "act" : ""}" onclick="setSubTab('${id}')">${lbl}</button>`)
+    .map(([id, lbl]) => `<button class="bnav-btn ${subTab === id ? "act" : ""}" onclick="setSubTab('${id}')">${icon(id)}<span>${lbl}</span></button>`)
     .join("");
 }
 
@@ -1085,9 +1189,9 @@ function renderMain() {
   if (authRestoring) {
     warnHtml = `<div class="banner">Recuperando conexão salva neste aparelho...</div>`;
   } else if (syncErrCode === 401) {
-    warnHtml = `<div class="banner" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12)"><b>Conexão expirada (401):</b> O token antigo foi revogado. Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')">📱 Celular</button> e cole o link novo do PC (ou use um Token Permanente).</div>`;
+    warnHtml = `<div class="banner" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12)"><b>Conexão expirada (401):</b> O token antigo foi revogado. Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')"> Celular</button> e cole o link novo do PC (ou use um Token Permanente).</div>`;
   } else if (!cfg) {
-    warnHtml = `<div class="banner"><b>Sem pareamento ativo:</b> Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')">📱 Celular</button> para colar o link do PC ou escaneie o QR Code.</div>`;
+    warnHtml = `<div class="banner"><b>Sem pareamento ativo:</b> Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')"> Celular</button> para colar o link do PC ou escaneie o QR Code.</div>`;
   } else if (syncErrCode) {
     warnHtml = `<div class="banner">A conexão com a nuvem falhou. O Drakars vai tentar novamente.</div>`;
   } else if (!data || !pcLastSeenAt) {
@@ -1130,27 +1234,27 @@ function renderMain() {
       dashHtml = `<div class="dash-grid">
         <div class="dash-card" style="border-color:rgba(251,113,133,.25)">
           <div class="dash-left">
-            <div class="dash-ico" style="background:rgba(244,63,94,.2);border-color:rgba(251,113,133,.4)">💰</div>
+            <div class="dash-ico" style="background:rgba(244,63,94,.2);border-color:rgba(251,113,133,.4)">${icon("finance")}</div>
             <div style="min-width:0">
               <div class="dash-sub" style="margin-top:0">Saldo (${month}) • Você & ${esc(partner)}</div>
-              <div class="dash-val" style="color:${bal >= 0 ? "#9AF549" : "#F87171"}">${fmtBrl(bal)}</div>
-              <div class="dash-sub"><span style="color:#9AF549">+${fmtBrl(inc)}</span> · <span style="color:#FDA4AF">-${fmtBrl(exp)}</span></div>
+              <div class="dash-val" style="color:${bal >= 0 ? "var(--accent-ink)" : "#F87171"}">${fmtBrl(bal)}</div>
+              <div class="dash-sub"><span style="color:var(--accent-ink)">+${fmtBrl(inc)}</span> · <span style="color:#FDA4AF">-${fmtBrl(exp)}</span></div>
             </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
-            <a class="mini-cta" style="background:rgba(244,63,94,.24);color:#FECDD3" href="${esc(getNosNoAzulBase(d))}/">Espelho ↗</a>
+            <a class="mini-cta" style="background:rgba(244,63,94,.24);color:var(--ink)" href="${esc(getNosNoAzulBase(d))}/">Espelho</a>
             <a class="mini-cta" href="${esc(getNosNoAzulBase(d))}/gasto.html">+ Gasto</a>
           </div>
         </div>
         <div class="dash-card" onclick="setSubTab('calendar')" style="cursor:pointer">
           <div class="dash-left">
-            <div class="dash-ico" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.35)">📅</div>
+            <div class="dash-ico" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.35)">${icon("calendar")}</div>
             <div style="min-width:0">
               <div class="dash-sub" style="margin-top:0">Próximo no Calendário</div>
               <div style="font-size:12.5px;font-weight:700">${evs.length ? esc(evs[0].date.slice(5) + " • " + evs[0].title) : "Sem eventos próximos"}</div>
             </div>
           </div>
-          <button type="button" class="mini-cta" onclick="event.stopPropagation();setSubTab('shopping')">🛒 ${pendShop}</button>
+          <button type="button" class="mini-cta" onclick="event.stopPropagation();setSubTab('shopping')"> ${pendShop}</button>
         </div>
       </div>`;
     } else if (mode === "dev") {
@@ -1159,23 +1263,23 @@ function renderMain() {
       dashHtml = `<div class="dash-grid">
         <div class="dash-card" style="border-color:rgba(168,85,247,.32);cursor:pointer" onclick="setSubTab('leads')">
           <div class="dash-left">
-            <div class="dash-ico" style="background:rgba(168,85,247,.25);border-color:rgba(168,85,247,.45)">👥</div>
+            <div class="dash-ico" style="background:rgba(168,85,247,.25);border-color:rgba(168,85,247,.45)">${icon("leads")}</div>
             <div style="min-width:0">
               <div class="dash-sub" style="margin-top:0">${c10 && c10.connected ? `Contato10 (${c10.leadsCount} leads)` : "Contato10 • Gestão Comercial"}</div>
-              <div class="dash-val" style="color:#D8B4FE">${c10 && c10.connected ? fmtBrl(c10.paidSales) : leads.length + " lead(s) locais"}</div>
+              <div class="dash-val" style="color:var(--accent-ink)">${c10 && c10.connected ? fmtBrl(c10.paidSales) : leads.length + " lead(s) locais"}</div>
             </div>
           </div>
-          <a class="mini-cta" style="background:linear-gradient(90deg,#7C3AED,#0EA5E9)" href="${esc((c10 && c10.url) || d.contato10Url || "https://contato10-gustavo.vercel.app")}" target="_blank" onclick="event.stopPropagation()">Contato10 ↗</a>
+          <a class="mini-cta" style="background:var(--accent-soft)" href="${esc((c10 && c10.url) || d.contato10Url || "https://contato10-gustavo.vercel.app")}" target="_blank" onclick="event.stopPropagation()">Contato10</a>
         </div>
         <div class="dash-card" onclick="setSubTab('reels')" style="cursor:pointer">
           <div class="dash-left">
-            <div class="dash-ico" style="background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.35)">🎬</div>
+            <div class="dash-ico" style="background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.35)">${icon("reels")}</div>
             <div>
               <div class="dash-sub" style="margin-top:0">Reels em Produção</div>
               <div style="font-size:13px;font-weight:700">${reels.length} ideia(s) / roteiro(s)</div>
             </div>
           </div>
-          <button type="button" class="mini-cta" onclick="event.stopPropagation();setSubTab('projects')">📁 ${(d.projects || []).length} sites</button>
+          <button type="button" class="mini-cta" onclick="event.stopPropagation();setSubTab('projects')"> ${(d.projects || []).length} sites</button>
         </div>
       </div>`;
     } else {
@@ -1184,7 +1288,7 @@ function renderMain() {
       dashHtml = `<div class="dash-grid">
         <div class="dash-card" onclick="setSubTab('reminders')" style="cursor:pointer">
           <div class="dash-left">
-            <div class="dash-ico" style="background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.38)">🔔</div>
+            <div class="dash-ico" style="background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.38)">${icon("reminders")}</div>
             <div>
               <div class="dash-val">${rems.length} <span style="font-size:11.5px;font-weight:600;color:var(--muted)">lembretes ativos</span></div>
               <div class="dash-sub">${rems.length ? esc(rems[0].title) : "Nenhum lembrete agendado"}</div>
@@ -1194,7 +1298,7 @@ function renderMain() {
         </div>
         <div class="dash-card" onclick="setSubTab('systems')" style="cursor:pointer">
           <div class="dash-left">
-            <div class="dash-ico" style="background:rgba(126,232,35,.16);border-color:rgba(126,232,35,.35)">🖥️</div>
+            <div class="dash-ico" style="background:rgba(126,232,35,.16);border-color:rgba(126,232,35,.35)">${icon("systems")}</div>
             <div>
               <div class="dash-sub" style="margin-top:0">Sistemas CDHU</div>
               <div style="font-size:13px;font-weight:700">${syss.length ? `${onCount}/${syss.length} online agora` : "Aguardando sync PC"}</div>
@@ -1205,12 +1309,12 @@ function renderMain() {
       </div>`;
     }
 
-    const stageBubble = customBubble || ((HOUSE_COLORS[mode]?.name || "Hogwarts") + " • " + activeSceneObj.label + " ✨");
+    const stageBubble = customBubble || ((HOUSE_COLORS[mode]?.name || "Hogwarts") + " • " + activeSceneObj.label + "");
     bodyHtml = `
       <div class="greet-row">
         <div>
           <h1 class="greet-title">Olá, ${esc(userName)}!</h1>
-          <span class="mod-badge" style="${t.badgeBg}">${t.badge}</span>
+          <span class="mod-badge">${t.badge}</span>
           <div class="greet-sub">${t.sub}</div>
         </div>
       </div>
@@ -1218,14 +1322,14 @@ function renderMain() {
       <form class="pill-form" onsubmit="sendCommand(event)">
         <input class="pill-inp" id="cmdInp" placeholder="Escreva ou fale com ${esc(d.assistantName || "Drakars")}..." />
         <button class="circle-btn" type="submit" title="Enviar">➤</button>
-        <button class="circle-btn mic-btn" id="micBtn" type="button" onclick="startVoiceInput()" title="Falar comando">🎙️</button>
+        <button class="circle-btn mic-btn" id="micBtn" type="button" onclick="startVoiceInput()" title="Falar comando" aria-label="Falar comando">${icon("mic")}</button>
       </form>
 
       <section class="stage-card">
         <div class="stage-wrap">
           <canvas id="sceneCanvas"></canvas>
           <div class="stage-badge-top">${activeSceneObj.label}</div>
-          <button type="button" class="stage-widget-link" onclick="openWidgetModalWithScene('${activeSceneObj.id}')">Usar no Widget ↗</button>
+          <button type="button" class="stage-widget-link" onclick="openWidgetModalWithScene('${activeSceneObj.id}')">Usar no Widget</button>
           <div class="stage-bubble">${esc(stageBubble)}</div>
           <button type="button" class="stage-char-btn" onclick="pokeCompanion()" aria-label="Tocar no boneco 2D">
             ${renderCompanionSvg(72, mode, activity, reaction, "stg")}
@@ -1242,13 +1346,13 @@ function renderMain() {
           <div class="mini-chat-log">${msgs.slice(-4).map((m) => `<div class="msg-row ${m.role}"><div class="msg-bbl">${esc(m.text)}</div></div>`).join("")}</div>
         </div>
         <div class="panel">
-          <div class="panel-hdr"><span>Mídia no PC</span><button type="button" class="expand-mini" onclick="setSubTab('music')">🎵</button></div>
+          <div class="panel-hdr"><span>Mídia no PC</span><button type="button" class="expand-mini" onclick="setSubTab('music')" aria-label="Música">${icon("music")}</button></div>
           <div class="media-title">${esc(media.title)}</div>
           <div class="media-artist">${esc(media.artist)}</div>
           <div class="media-ctrls">
-            <button type="button" class="m-btn" onclick="pushOp('media_control',{action:'previous'},null,'Anterior')">⏮</button>
-            <button type="button" class="m-btn play" onclick="pushOp('media_control',{action:'play_pause'},null,'Play/Pause enviado')">${isPlaying ? "⏸" : "▶"}</button>
-            <button type="button" class="m-btn" onclick="pushOp('media_control',{action:'next'},null,'Próxima')">⏭</button>
+            <button type="button" class="m-btn" onclick="pushOp('media_control',{action:'previous'},null,'Anterior')">Anterior</button>
+            <button type="button" class="m-btn play" onclick="pushOp('media_control',{action:'play_pause'},null,'Play/Pause enviado')">${isPlaying ? "Pausar" : "Tocar"}</button>
+            <button type="button" class="m-btn" onclick="pushOp('media_control',{action:'next'},null,'Próxima')">Próxima</button>
           </div>
           <div class="vol-bar"><div class="vol-fill" style="width:${Math.min(100, Math.max(5, Number(media.volumeLevel || 50)))}%"></div></div>
         </div>
@@ -1262,7 +1366,7 @@ function renderMain() {
     bodyHtml = `
       <div class="view-hdr">
         <div>
-          <div class="view-title">🎬 Estúdio de Reels &amp; Ideias</div>
+          <div class="view-title">${icon("reels")} Estúdio de Reels &amp; Ideias</div>
           <div class="view-sub">Ganchos de 3s, roteiros completos e CTA sincronizados com o PC</div>
         </div>
         <button class="btn-go btn-purple" onclick="openReelForm()">+ Nova Ideia</button>
@@ -1302,17 +1406,17 @@ function renderMain() {
                   <span class="badge">${esc(r.format || "Reels")}</span>
                 </div>
               </div>
-              <button class="del-btn" onclick="deleteReel('${r.id}')">🗑️</button>
+              <button class="del-btn" onclick="deleteReel('${r.id}')" aria-label="Excluir">${icon("trash")}</button>
             </div>
             <div class="row-sub" style="margin-top:6px"><b style="color:#E2E8F0">Gancho 3s:</b> ${esc(r.hook)}</div>
             ${r.script ? `<div class="script-box">${exp ? esc(r.script) : esc(r.script.slice(0, 140) + (r.script.length > 140 ? "..." : ""))}</div>` : ""}
-            ${r.cta ? `<div class="row-sub"><b style="color:#9AF549">CTA:</b> ${esc(r.cta)}</div>` : ""}
+            ${r.cta ? `<div class="row-sub"><b style="color:var(--accent-ink)">CTA:</b> ${esc(r.cta)}</div>` : ""}
             <div class="tag-row" style="margin-top:8px">
-              <button class="mini-cta" onclick="copyText(${JSON.stringify(fullTxt)},'Roteiro copiado!')">📋 Copiar</button>
-              ${r.status !== "postado" ? `<button class="mini-cta" onclick="advanceReel('${r.id}')">Avançar ➡️</button>` : ""}
+              <button class="mini-cta" onclick="copyText(${JSON.stringify(fullTxt)},'Roteiro copiado!')"> Copiar</button>
+              ${r.status !== "postado" ? `<button class="mini-cta" onclick="advanceReel('${r.id}')">Avançar</button>` : ""}
               ${r.script && r.script.length > 140 ? `<button class="mini-cta" onclick="toggleReelExpand('${r.id}')">${exp ? "Recolher" : "Ver tudo"}</button>` : ""}
-              <button class="mini-cta" onclick="openReelForm('${r.id}')">✏️ Editar</button>
-              <button class="mini-cta" style="color:#D8B4FE" onclick="askAiReel(${JSON.stringify(r.title)})">✨ Roteiro IA</button>
+              <button class="mini-cta" onclick="openReelForm('${r.id}')"> Editar</button>
+              <button class="mini-cta" style="color:var(--accent-ink)" onclick="askAiReel(${JSON.stringify(r.title)})"> Roteiro IA</button>
             </div>
           </div>`;
         }).join("") || '<div class="dash-sub">Nenhuma ideia nesta etapa ainda. Toque em + Nova Ideia.</div>'}
@@ -1324,7 +1428,7 @@ function renderMain() {
     const filtered = projs.filter((p) => (uiState.projCat === "Todos" || p.category === uiState.projCat) && (!q || p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q) || (p.liveUrl || "").toLowerCase().includes(q)));
     bodyHtml = `
       <div class="view-hdr">
-        <div><div class="view-title">📁 Meus Projetos &amp; Portfólio</div><div class="view-sub">${projs.length} projeto(s) salvo(s) no Drakars</div></div>
+        <div><div class="view-title">${icon("projects")} Meus Projetos &amp; Portfólio</div><div class="view-sub">${projs.length} projeto(s) salvo(s) no Drakars</div></div>
         <button class="btn-go btn-purple" onclick="uiState.projForm=!uiState.projForm;renderMain()">+ Projeto</button>
       </div>
       ${uiState.projForm ? `
@@ -1340,14 +1444,14 @@ function renderMain() {
         ${filtered.map((p) => `<div class="row-item" style="flex-direction:column;align-items:stretch">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
             <div><div style="font-size:14px;font-weight:800;color:#fff">${esc(p.name)}</div><span class="badge purple" style="margin-top:4px">${esc(p.category || "Portfólio")}</span></div>
-            <button class="del-btn" onclick="deleteProject('${p.id}')">🗑️</button>
+            <button class="del-btn" onclick="deleteProject('${p.id}')" aria-label="Excluir">${icon("trash")}</button>
           </div>
-          ${p.folderPath ? `<div class="row-sub" style="word-break:break-all">📂 ${esc(p.folderPath)}</div>` : ""}
+          ${p.folderPath ? `<div class="row-sub" style="word-break:break-all"> ${esc(p.folderPath)}</div>` : ""}
           ${p.notes ? `<div class="row-sub">${esc(p.notes)}</div>` : ""}
           <div class="tag-row" style="margin-top:8px">
-            ${p.liveUrl ? `<a class="mini-cta" style="background:rgba(168,85,247,.25);color:#E9D5FF" href="${esc(p.liveUrl)}" target="_blank">🌐 Abrir Site ↗</a>` : ""}
-            ${p.repoUrl ? `<a class="mini-cta" href="${esc(p.repoUrl)}" target="_blank">🔀 GitHub ↗</a>` : ""}
-            ${p.folderPath ? `<button class="mini-cta" onclick="copyText(${JSON.stringify(p.folderPath)},'Caminho copiado!')">📋 Caminho</button>` : ""}
+            ${p.liveUrl ? `<a class="mini-cta" style="background:rgba(168,85,247,.25);color:var(--ink)" href="${esc(p.liveUrl)}" target="_blank"> Abrir Site</a>` : ""}
+            ${p.repoUrl ? `<a class="mini-cta" href="${esc(p.repoUrl)}" target="_blank"> GitHub</a>` : ""}
+            ${p.folderPath ? `<button class="mini-cta" onclick="copyText(${JSON.stringify(p.folderPath)},'Caminho copiado!')"> Caminho</button>` : ""}
           </div>
         </div>`).join("") || `<div class="dash-sub">Nenhum projeto nesta nuvem ainda.${cfg ? " Se seus sites estão no PC, confira em Config → Celular se o token GitHub do PC está válido para enviar o Portfólio." : ""}</div>`}
       </div>`;
@@ -1359,15 +1463,15 @@ function renderMain() {
     const pipe = leads.filter((l) => l.status !== "perdido").reduce((a, b) => a + Number(b.estimatedValue || 0), 0);
     bodyHtml = `
       <div class="view-hdr">
-        <div><div class="view-title">👥 Contato10 &amp; CRM de Leads</div><div class="view-sub">Pipeline local: ${fmtBrl(pipe)}</div></div>
+        <div><div class="view-title">${icon("leads")} Contato10 &amp; CRM de Leads</div><div class="view-sub">Pipeline local: ${fmtBrl(pipe)}</div></div>
         <button class="btn-go btn-purple" onclick="openLeadForm()">+ Novo Lead</button>
       </div>
       <div class="card" style="border-color:rgba(168,85,247,.3)">
-        <div class="panel-hdr"><span>Contato10 (${c10.connected ? "Conectado" : "Offline"})</span><a class="mini-cta" style="background:linear-gradient(90deg,#7C3AED,#0EA5E9)" href="${esc(c10.url || d.contato10Url || "https://contato10-gustavo.vercel.app")}" target="_blank">Abrir App ↗</a></div>
+        <div class="panel-hdr"><span>Contato10 (${c10.connected ? "Conectado" : "Offline"})</span><a class="mini-cta" style="background:var(--accent-soft)" href="${esc(c10.url || d.contato10Url || "https://contato10-gustavo.vercel.app")}" target="_blank">Abrir App</a></div>
         <div class="kpi-grid" style="margin-bottom:0">
-          <div class="kpi-box"><div class="kpi-lbl">Leads C10</div><div class="kpi-val" style="color:#D8B4FE">${c10.leadsCount || 0}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Recebido</div><div class="kpi-val" style="color:#9AF549">${fmtBrl(c10.paidSales || 0)}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">A Receber</div><div class="kpi-val" style="color:#FDE68A">${fmtBrl(c10.pendingSales || 0)}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Leads C10</div><div class="kpi-val" style="color:var(--accent-ink)">${c10.leadsCount || 0}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Recebido</div><div class="kpi-val" style="color:var(--accent-ink)">${fmtBrl(c10.paidSales || 0)}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">A Receber</div><div class="kpi-val" style="color:#765420">${fmtBrl(c10.pendingSales || 0)}</div></div>
         </div>
         ${Array.isArray(c10.recentLeads) && c10.recentLeads.length ? `<div style="margin-top:8px">${c10.recentLeads.slice(0, 4).map((cl) => `<div class="row-item"><div class="row-ttl">${esc(cl.name)} <span class="row-sub">(${esc(cl.category)})</span><div class="row-sub">${esc(cl.phone)} • ${esc(cl.status)}</div></div></div>`).join("")}</div>` : ""}
       </div>
@@ -1397,13 +1501,13 @@ function renderMain() {
             <div style="display:flex;justify-content:space-between;align-items:flex-start">
               <div><div style="font-size:14px;font-weight:800;color:#fff">${esc(l.name)}${l.business ? ` <span style="font-weight:500;color:var(--muted)">• ${esc(l.business)}</span>` : ""}</div>
               <div class="tag-row"><span class="badge ${lm.cls}">${lm.lbl}</span><span class="badge">${esc(l.projectType)}</span><span class="badge green">${fmtBrl(l.estimatedValue)}</span></div></div>
-              <button class="del-btn" onclick="deleteLead('${l.id}')">🗑️</button>
+              <button class="del-btn" onclick="deleteLead('${l.id}')" aria-label="Excluir">${icon("trash")}</button>
             </div>
             ${l.notes ? `<div class="row-sub">${esc(l.notes)}</div>` : ""}
             <div class="tag-row" style="margin-top:8px">
-              ${cleanWpp ? `<a class="mini-cta" style="color:#9AF549" href="https://wa.me/55${cleanWpp}" target="_blank">💬 WhatsApp</a>` : ""}
-              <button class="mini-cta" onclick="advanceLead('${l.id}')">Status ➡️</button>
-              <button class="mini-cta" onclick="openLeadForm('${l.id}')">✏️ Editar</button>
+              ${cleanWpp ? `<a class="mini-cta" style="color:var(--accent-ink)" href="https://wa.me/55${cleanWpp}" target="_blank"> WhatsApp</a>` : ""}
+              <button class="mini-cta" onclick="advanceLead('${l.id}')">Status</button>
+              <button class="mini-cta" onclick="openLeadForm('${l.id}')"> Editar</button>
             </div>
           </div>`;
         }).join("") || '<div class="dash-sub">Nenhum lead local cadastrado.</div>'}
@@ -1429,8 +1533,8 @@ function renderMain() {
         <div style="display:flex;align-items:center;gap:8px;min-width:0">
           ${activeF ? `<button class="mini-cta" onclick="uiState.galFolder=null;uiState.galSearch='';renderMain()">← Pastas</button>` : ""}
           <div style="min-width:0">
-            <div class="view-title">${activeF ? `📁 ${esc(activeF)}` : "🖼️ Galeria por Pastas"}</div>
-            <div class="view-sub">${activeF ? `${filteredItems.length} item(ns) • links de Instagram/TikTok baixam no PC` : `${folderList.length} pastas • ${gal.length} mídias salvas`}</div>
+            <div class="view-title">${icon(activeF ? "projects" : "gallery")} ${activeF ? esc(activeF) : "Galeria"}</div>
+            <div class="view-sub">${activeF ? `${filteredItems.length} item(ns)` : `${folderList.length} pastas • ${gal.length} mídias salvas`}</div>
           </div>
         </div>
         ${!activeF ? `<button class="btn-go btn-purple" onclick="uiState.galNewFolder=!uiState.galNewFolder;renderMain()">+ Pasta</button>` : ""}
@@ -1442,12 +1546,17 @@ function renderMain() {
             <button class="btn-go btn-purple" type="submit">Criar</button>
           </div>
         </form>` : ""}
+      <div class="card gallery-photo-card">
+        <div><strong>Foto do celular</strong><div class="row-sub">Pasta: ${esc(activeF || "Referências")}</div></div>
+        <button class="btn-go" type="button" onclick="chooseGalleryPhoto()" ${galleryPhoto.uploading ? "disabled" : ""}>${icon("upload")} Adicionar foto</button>
+        <div class="row-sub gallery-photo-status" role="status">${esc(galleryPhoto.status)}</div>
+      </div>
       <form class="card" onsubmit="addGalleryUrlForm(event)">
-        <div class="panel-hdr"><span>🔗 Colar Link (Instagram / TikTok / Vídeo)</span><span class="badge sky">${esc(activeF || "Referências")}</span></div>
+        <div class="panel-hdr"><span> Colar Link (Instagram / TikTok / Vídeo)</span><span class="badge sky">${esc(activeF || "Referências")}</span></div>
         <div class="form-row"><input class="inp" id="galLinkInp" type="url" placeholder="https://www.instagram.com/reel/... ou TikTok" required /></div>
         <div class="form-row" style="margin-bottom:0">
           <input class="inp" id="galLinkTitle" placeholder="Título (opcional)" />
-          <button class="btn-go" type="submit">⬇️ Salvar &amp; Baixar</button>
+          <button class="btn-go" type="submit"> Salvar &amp; Baixar</button>
         </div>
       </form>
       <div class="form-row"><input class="inp" value="${esc(uiState.galSearch)}" oninput="uiState.galSearch=this.value;renderMain()" placeholder="${activeF ? `Buscar dentro de ${esc(activeF)}...` : "Buscar pasta ou mídia..."}" /></div>
@@ -1458,15 +1567,15 @@ function renderMain() {
             const cover = items.find((i) => i.thumbDataUrl) || items[0];
             const vidCount = items.filter((i) => i.mediaType === "video").length;
             const isCustom = !DEFAULT_GAL_FOLDERS.some((df) => df.toLowerCase() === folder.toLowerCase());
-            return `<div class="gal-folder-card" onclick="uiState.galFolder=${JSON.stringify(folder)};renderMain()">
+            return `<div class="gal-folder-card" onclick="uiState.galFolder=${esc(JSON.stringify(folder))};renderMain()">
               <div class="gal-folder-cover">
-                ${cover && cover.thumbDataUrl ? `<img src="${cover.thumbDataUrl}" alt="${esc(folder)}" />` : `<span style="font-size:30px">📁</span>`}
+                ${cover && cover.thumbDataUrl ? `<img src="${cover.thumbDataUrl}" alt="${esc(folder)}" />` : `<span style="font-size:30px">${icon("projects")}</span>`}
                 <span class="gal-count-pill">${items.length}</span>
-                ${vidCount ? `<span class="gal-vid-pill">▶ ${vidCount}</span>` : ""}
+                ${vidCount ? `<span class="gal-vid-pill"> ${vidCount}</span>` : ""}
               </div>
               <div class="gal-folder-meta">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${esc(folder)}</span>
-                ${isCustom ? `<button type="button" class="del-btn" style="padding:2px 6px" onclick="deleteGalleryFolderMobile(${JSON.stringify(folder)},event)">🗑️</button>` : ""}
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"> ${esc(folder)}</span>
+                ${isCustom ? `<button type="button" class="del-btn" style="padding:2px 6px" onclick="deleteGalleryFolderMobile(${esc(JSON.stringify(folder))},event)"></button>` : ""}
               </div>
             </div>`;
           }).join("")}
@@ -1478,14 +1587,14 @@ function renderMain() {
               const fName = g.folder || g.category || "Referências";
               return `<div class="gal-media-card">
                 <div class="gal-thumb">
-                  ${g.thumbDataUrl ? `<img src="${g.thumbDataUrl}" alt="${esc(g.title)}" />` : `<span style="font-size:28px">${isVid ? "🎬" : "🖼️"}</span>`}
-                  ${isVid ? `<span class="gal-vid-pill">▶ Vídeo</span>` : `<span class="gal-count-pill">${esc(fName)}</span>`}
+                  ${g.thumbDataUrl ? `<img src="${g.thumbDataUrl}" alt="${esc(g.title)}" />` : `<span style="font-size:28px">${icon(isVid ? "reels" : "gallery")}</span>`}
+                  ${isVid ? `<span class="gal-vid-pill"> Vídeo</span>` : `<span class="gal-count-pill">${esc(fName)}</span>`}
                 </div>
                 <div class="gal-media-body">
                   <div class="gal-media-ttl">${esc(g.title)}</div>
                   <div class="tag-row" style="margin-top:6px">
-                    ${g.sourceUrl ? `<a class="mini-cta" style="padding:4px 7px;font-size:10px" href="${esc(g.sourceUrl)}" target="_blank">Link ↗</a>` : ""}
-                    <button class="del-btn" style="padding:4px 7px;font-size:10px" onclick="deleteGalleryItemMobile('${g.id}')">🗑️</button>
+                    ${g.sourceUrl ? `<a class="mini-cta" style="padding:4px 7px;font-size:10px" href="${esc(g.sourceUrl)}" target="_blank">Link</a>` : ""}
+                    <button class="del-btn" style="padding:4px 7px;font-size:10px" onclick="deleteGalleryItemMobile('${g.id}')" aria-label="Excluir">${icon("trash")}</button>
                   </div>
                 </div>
               </div>`;
@@ -1499,7 +1608,7 @@ function renderMain() {
     const ed = uiState.snipEditId ? snips.find((s) => s.id === uiState.snipEditId) : null;
     bodyHtml = `
       <div class="view-hdr">
-        <div><div class="view-title">✉️ Textos &amp; Propostas Rápidas</div><div class="view-sub">${snips.length} modelo(s) prontos para copiar</div></div>
+        <div><div class="view-title">${icon("snippets")} Textos &amp; Propostas Rápidas</div><div class="view-sub">${snips.length} modelo(s) prontos para copiar</div></div>
         <button class="btn-go" onclick="uiState.snipForm=true;uiState.snipEditId=null;renderMain()">+ Novo Texto</button>
       </div>
       ${uiState.snipForm ? `
@@ -1514,10 +1623,10 @@ function renderMain() {
         ${list.map((s) => `<div class="row-item" style="flex-direction:column;align-items:stretch">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div><div style="font-size:13.5px;font-weight:800">${esc(s.title)}</div><div class="tag-row"><span class="badge green">${esc(s.category)}</span>${s.shortcut ? `<span class="badge">${esc(s.shortcut)}</span>` : ""}</div></div>
-            <button class="del-btn" onclick="deleteSnippet('${s.id}')">🗑️</button>
+            <button class="del-btn" onclick="deleteSnippet('${s.id}')" aria-label="Excluir">${icon("trash")}</button>
           </div>
           <div class="script-box">${esc(s.content)}</div>
-          <div class="tag-row"><button class="mini-cta" onclick="copyText(${JSON.stringify(s.content)},'Texto copiado!')">📋 Copiar Texto</button><button class="mini-cta" onclick="uiState.snipForm=true;uiState.snipEditId='${s.id}';renderMain()">✏️ Editar</button></div>
+          <div class="tag-row"><button class="mini-cta" onclick="copyText(${JSON.stringify(s.content)},'Texto copiado!')"> Copiar Texto</button><button class="mini-cta" onclick="uiState.snipForm=true;uiState.snipEditId='${s.id}';renderMain()"> Editar</button></div>
         </div>`).join("") || '<div class="dash-sub">Nenhum texto salvo ainda.</div>'}
       </div>`;
   } else if (subTab === "clipboard") {
@@ -1526,8 +1635,8 @@ function renderMain() {
     const list = clips.filter((c) => !q || c.text.toLowerCase().includes(q));
     bodyHtml = `
       <div class="view-hdr">
-        <div><div class="view-title">📋 Histórico de Copiados (PC)</div><div class="view-sub">${clips.length} item(ns) • envie algo pro Ctrl+V do PC</div></div>
-        <button class="mini-cta" onclick="pushOp('clear_clipboard',{},d=>{d.clipboard=(d.clipboard||[]).filter(c=>c.pinned);},'Não fixados limpos')">🧹 Limpar</button>
+        <div><div class="view-title">${icon("clipboard")} Histórico de Copiados (PC)</div><div class="view-sub">${clips.length} item(ns) • envie algo pro Ctrl+V do PC</div></div>
+        <button class="mini-cta" onclick="pushOp('clear_clipboard',{},d=>{d.clipboard=(d.clipboard||[]).filter(c=>c.pinned);},'Não fixados limpos')"> Limpar</button>
       </div>
       <form class="form-row" onsubmit="sendClipboardToPc(event)"><input class="inp" id="clipSendInp" placeholder="Enviar texto para o Ctrl+V do PC..." /><button class="btn-go" type="submit">Enviar PC</button></form>
       <div class="form-row"><input class="inp" value="${esc(uiState.clipSearch)}" oninput="uiState.clipSearch=this.value;renderMain()" placeholder="Buscar nos copiados..." /></div>
@@ -1535,9 +1644,9 @@ function renderMain() {
         ${list.map((c) => `<div class="row-item" style="flex-direction:column;align-items:stretch">
           <div class="script-box" style="margin-top:0">${esc(c.text)}</div>
           <div class="tag-row">
-            <button class="mini-cta" onclick="copyText(${JSON.stringify(c.text)},'Copiado pro celular!')">📋 Copiar</button>
-            <button class="mini-cta" onclick="pushOp('pin_clipboard',{id:'${c.id}'},d=>{d.clipboard=(d.clipboard||[]).map(x=>x.id==='${c.id}'?{...x,pinned:!x.pinned}:x);})">${c.pinned ? "📌 Fixado" : "📍 Fixar"}</button>
-            <button class="del-btn" onclick="pushOp('delete_clipboard',{id:'${c.id}'},d=>{d.clipboard=(d.clipboard||[]).filter(x=>x.id!=='${c.id}');})">🗑️</button>
+            <button class="mini-cta" onclick="copyText(${JSON.stringify(c.text)},'Copiado pro celular!')"> Copiar</button>
+            <button class="mini-cta" onclick="pushOp('pin_clipboard',{id:'${c.id}'},d=>{d.clipboard=(d.clipboard||[]).map(x=>x.id==='${c.id}'?{...x,pinned:!x.pinned}:x);})">${c.pinned ? " Fixado" : " Fixar"}</button>
+            <button class="del-btn" onclick="pushOp('delete_clipboard',{id:'${c.id}'},d=>{d.clipboard=(d.clipboard||[]).filter(x=>x.id!=='${c.id}');})" aria-label="Excluir">${icon("trash")}</button>
           </div>
         </div>`).join("") || '<div class="dash-sub">Nenhum item copiado ainda.</div>'}
       </div>`;
@@ -1545,7 +1654,7 @@ function renderMain() {
     const rts = Array.isArray(d.routines) ? d.routines : [];
     bodyHtml = `
       <div class="view-hdr">
-        <div><div class="view-title">⚡ Rotinas &amp; Automações</div><div class="view-sub">Dispare sequências de apps, sites e falas direto no PC</div></div>
+        <div><div class="view-title">${icon("routines")} Rotinas &amp; Automações</div><div class="view-sub">Dispare sequências de apps, sites e falas direto no PC</div></div>
         <button class="btn-go" onclick="uiState.routineForm=!uiState.routineForm;renderMain()">+ Rotina</button>
       </div>
       ${uiState.routineForm ? `
@@ -1562,17 +1671,17 @@ function renderMain() {
         ${rts.map((r) => `<div class="row-item" style="flex-direction:column;align-items:stretch">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div><div style="font-size:14px;font-weight:800">${esc(r.name)}</div>${r.description ? `<div class="row-sub">${esc(r.description)}</div>` : ""}</div>
-            <button class="del-btn" onclick="pushOp('delete_routine',{id:'${r.id}'},d=>{d.routines=(d.routines||[]).filter(x=>x.id!=='${r.id}');})">🗑️</button>
+            <button class="del-btn" onclick="pushOp('delete_routine',{id:'${r.id}'},d=>{d.routines=(d.routines||[]).filter(x=>x.id!=='${r.id}');})" aria-label="Excluir">${icon("trash")}</button>
           </div>
           <div class="tag-row">${(r.steps || []).map((st) => `<span class="badge">${esc(st.type)}: ${esc(st.value || "")}</span>`).join("")}</div>
-          <div class="tag-row" style="margin-top:8px"><button class="btn-go" onclick="pushOp('run_routine',{id:'${r.id}'},null,'Rotina disparada no PC!')">▶ Executar no PC</button></div>
+          <div class="tag-row" style="margin-top:8px"><button class="btn-go" onclick="pushOp('run_routine',{id:'${r.id}'},null,'Rotina disparada no PC!')"> Executar no PC</button></div>
         </div>`).join("") || '<div class="dash-sub">Nenhuma rotina salva no PC.</div>'}
       </div>`;
   } else if (subTab === "systems") {
     const syss = Array.isArray(d.systems) ? d.systems : [];
     bodyHtml = `
       <div class="view-hdr">
-        <div><div class="view-title">🖥️ Sistemas CDHU</div><div class="view-sub">${syss.filter((s) => s.online).length}/${syss.length} sistemas online no PC</div></div>
+        <div><div class="view-title">${icon("systems")} Sistemas CDHU</div><div class="view-sub">${syss.filter((s) => s.online).length}/${syss.length} sistemas online no PC</div></div>
         <button class="btn-go" onclick="uiState.sysForm=!uiState.sysForm;renderMain()">+ Sistema</button>
       </div>
       ${uiState.sysForm ? `
@@ -1588,20 +1697,20 @@ function renderMain() {
             <span class="badge ${s.online ? "green" : "rose"}">${s.online ? "ONLINE" : "OFFLINE"}</span>
           </div>
           <div class="tag-row" style="margin-top:8px">
-            <button class="mini-cta" style="color:#9AF549" onclick="pushOp('start_system',{id:'${s.id}'},null,'Iniciando sistema no PC...')">▶ Iniciar no PC</button>
-            ${s.openUrl ? `<a class="mini-cta" href="${esc(s.openUrl)}" target="_blank">🌐 Abrir</a>` : ""}
-            <button class="del-btn" onclick="pushOp('delete_system',{id:'${s.id}'},d=>{d.systems=(d.systems||[]).filter(x=>x.id!=='${s.id}');})">🗑️</button>
+            <button class="mini-cta" style="color:var(--accent-ink)" onclick="pushOp('start_system',{id:'${s.id}'},null,'Iniciando sistema no PC...')"> Iniciar no PC</button>
+            ${s.openUrl ? `<a class="mini-cta" href="${esc(s.openUrl)}" target="_blank"> Abrir</a>` : ""}
+            <button class="del-btn" onclick="pushOp('delete_system',{id:'${s.id}'},d=>{d.systems=(d.systems||[]).filter(x=>x.id!=='${s.id}');})" aria-label="Excluir">${icon("trash")}</button>
           </div>
         </div>`).join("") || '<div class="dash-sub">Nenhum sistema monitorado ainda.</div>'}
       </div>`;
   } else if (subTab === "tasks") {
     const wsTasks = (d.tasks || []).filter((t) => (t.workspace || "work") === mode);
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">☑️ Tarefas (${mode.toUpperCase()})</div><div class="view-sub">${wsTasks.filter((t) => !t.completed).length} pendente(s)</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("tasks")} Tarefas (${mode.toUpperCase()})</div><div class="view-sub">${wsTasks.filter((t) => !t.completed).length} pendente(s)</div></div></div>
       <form class="card" onsubmit="addTask(event)">
         <div class="form-row"><input class="inp" id="taskInp" placeholder="Nova tarefa..." required /></div>
         <div class="form-row">
-          <select class="inp" id="taskPrio"><option value="medium">Prioridade Média</option><option value="high">Alta 🔥</option><option value="low">Baixa</option></select>
+          <select class="inp" id="taskPrio"><option value="medium">Prioridade Média</option><option value="high">Alta</option><option value="low">Baixa</option></select>
           <input class="inp" id="taskDate" type="date" />
           <button class="btn-go" type="submit">+ Criar</button>
         </div>
@@ -1609,14 +1718,14 @@ function renderMain() {
       <div class="card">
         ${wsTasks.map((t) => `<div class="row-item">
           <button class="chk ${t.completed ? "done" : ""}" onclick="toggleTask('${t.id}')">${t.completed ? "✓" : ""}</button>
-          <div class="row-ttl ${t.completed ? "done" : ""}">${esc(t.title)}<div class="row-sub">${[t.dueDate, t.priority === "high" ? "Alta 🔥" : "", t.category].filter(Boolean).join(" • ")}</div></div>
-          <button class="del-btn" onclick="deleteTask('${t.id}')">🗑️</button>
+          <div class="row-ttl ${t.completed ? "done" : ""}">${esc(t.title)}<div class="row-sub">${[t.dueDate, t.priority === "high" ? "Alta" : "", t.category].filter(Boolean).join(" • ")}</div></div>
+          <button class="del-btn" onclick="deleteTask('${t.id}')" aria-label="Excluir">${icon("trash")}</button>
         </div>`).join("") || '<div class="dash-sub">Nenhuma tarefa neste módulo.</div>'}
       </div>`;
   } else if (subTab === "reminders") {
     const rems = Array.isArray(d.reminders) ? d.reminders : [];
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">🔔 Lembretes</div><div class="view-sub">${rems.filter((r) => r.active !== false).length} ativo(s)</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("reminders")} Lembretes</div><div class="view-sub">${rems.filter((r) => r.active !== false).length} ativo(s)</div></div></div>
       <form class="card" onsubmit="addReminderForm(event)">
         <div class="form-row"><input class="inp" id="remTitle" placeholder="Título do lembrete..." required /></div>
         <div class="form-row"><input class="inp" id="remDate" type="date" value="${today}" /><input class="inp" id="remTime" type="time" value="09:00" /></div>
@@ -1626,39 +1735,39 @@ function renderMain() {
         ${rems.map((r) => `<div class="row-item">
           <button class="chk ${r.active !== false ? "done" : ""}" onclick="pushOp('toggle_reminder',{id:'${r.id}'},d=>{d.reminders=(d.reminders||[]).map(x=>x.id==='${r.id}'?{...x,active:!x.active}:x);})">${r.active !== false ? "✓" : ""}</button>
           <div class="row-ttl">${esc(r.title)}<div class="row-sub">${new Date(r.triggerAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} • ${esc(r.recurrence)}</div></div>
-          <button class="del-btn" onclick="pushOp('delete_reminder',{id:'${r.id}'},d=>{d.reminders=(d.reminders||[]).filter(x=>x.id!=='${r.id}');})">🗑️</button>
+          <button class="del-btn" onclick="pushOp('delete_reminder',{id:'${r.id}'},d=>{d.reminders=(d.reminders||[]).filter(x=>x.id!=='${r.id}');})" aria-label="Excluir">${icon("trash")}</button>
         </div>`).join("") || '<div class="dash-sub">Nenhum lembrete agendado.</div>'}
       </div>`;
   } else if (subTab === "habits") {
     const habs = Array.isArray(d.habits) ? d.habits : [];
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">💧 Hábitos Diários</div><div class="view-sub">${habs.filter((h) => h.doneToday).length}/${habs.length} concluídos hoje</div></div></div>
-      <form class="form-row" onsubmit="addHabitForm(event)"><input class="inp" id="habIco" style="flex:0 0 54px;min-width:54px;text-align:center" value="💧" /><input class="inp" id="habTitle" placeholder="Novo hábito..." required /><button class="btn-go" type="submit">+</button></form>
+      <div class="view-hdr"><div><div class="view-title">${icon("habits")} Hábitos Diários</div><div class="view-sub">${habs.filter((h) => h.doneToday).length}/${habs.length} concluídos hoje</div></div></div>
+      <form class="form-row" onsubmit="addHabitForm(event)"><input class="inp" id="habTitle" placeholder="Novo hábito..." required /><button class="btn-go" type="submit">+</button></form>
       <div class="card">
         ${habs.map((h) => `<div class="row-item">
           <button class="chk ${h.doneToday ? "done" : ""}" onclick="pushOp('checkin_habit',{id:'${h.id}'},d=>{d.habits=(d.habits||[]).map(x=>x.id==='${h.id}'?{...x,doneToday:!x.doneToday,totalDays:(x.totalDays||0)+(x.doneToday?-1:1)}:x);})">${h.doneToday ? "✓" : ""}</button>
-          <div class="row-ttl">${esc(h.icon || "✨")} ${esc(h.title)}<div class="row-sub">${h.totalDays || 0} dia(s) acumulados</div></div>
-          <button class="del-btn" onclick="pushOp('delete_habit',{id:'${h.id}'},d=>{d.habits=(d.habits||[]).filter(x=>x.id!=='${h.id}');})">🗑️</button>
+          <div class="row-ttl">${icon("habits")} ${esc(h.title)}<div class="row-sub">${h.totalDays || 0} dia(s) acumulados</div></div>
+          <button class="del-btn" onclick="pushOp('delete_habit',{id:'${h.id}'},d=>{d.habits=(d.habits||[]).filter(x=>x.id!=='${h.id}');})" aria-label="Excluir">${icon("trash")}</button>
         </div>`).join("") || '<div class="dash-sub">Nenhum hábito cadastrado.</div>'}
       </div>`;
   } else if (subTab === "timers") {
     const tms = Array.isArray(d.timers) ? d.timers : [];
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">⏱️ Timers &amp; Pomodoro</div><div class="view-sub">Contagem em tempo real sincronizada com o PC</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("timers")} Timers &amp; Pomodoro</div><div class="view-sub">Contagem em tempo real sincronizada com o PC</div></div></div>
       <div class="filter-strip">
-        <button class="sc-chip" onclick="startPresetTimer('Pausa Café',300)">☕ Café 5m</button>
-        <button class="sc-chip" onclick="startPresetTimer('Foco Rápido',900)">⚡ Foco 15m</button>
-        <button class="sc-chip" onclick="startPresetTimer('Pomodoro',1500)">🍅 Pomodoro 25m</button>
-        <button class="sc-chip" onclick="startPresetTimer('Deep Work',2700)">🔥 Deep 45m</button>
+        <button class="sc-chip" onclick="startPresetTimer('Pausa Café',300)"> Café 5m</button>
+        <button class="sc-chip" onclick="startPresetTimer('Foco Rápido',900)"> Foco 15m</button>
+        <button class="sc-chip" onclick="startPresetTimer('Pomodoro',1500)"> Pomodoro 25m</button>
+        <button class="sc-chip" onclick="startPresetTimer('Deep Work',2700)"> Deep 45m</button>
       </div>
-      <form class="form-row" onsubmit="addTimerForm(event)"><input class="inp" id="tmLbl" placeholder="Nome do timer..." /><input class="inp" id="tmMins" type="number" style="flex:0 0 84px" value="25" placeholder="Min" /><button class="btn-go" type="submit">▶ Iniciar</button></form>
+      <form class="form-row" onsubmit="addTimerForm(event)"><input class="inp" id="tmLbl" placeholder="Nome do timer..." /><input class="inp" id="tmMins" type="number" style="flex:0 0 84px" value="25" placeholder="Min" /><button class="btn-go" type="submit"> Iniciar</button></form>
       <div class="card">
         ${tms.map((tm) => `<div class="row-item">
-          <div class="row-ttl">${esc(tm.label)}<div style="font-size:20px;font-weight:800;color:${tm.running ? "#9AF549" : "#fff"};margin-top:2px" id="tmDisp-${tm.id}">${fmtSec(tm.remainingSec)}</div></div>
+          <div class="row-ttl">${esc(tm.label)}<div style="font-size:20px;font-weight:800;color:${tm.running ? "var(--accent-ink)" : "#fff"};margin-top:2px" id="tmDisp-${tm.id}">${fmtSec(tm.remainingSec)}</div></div>
           <div class="tag-row">
-            <button class="mini-cta" onclick="pushOp('toggle_timer',{id:'${tm.id}'},d=>{d.timers=(d.timers||[]).map(x=>x.id==='${tm.id}'?{...x,running:!x.running}:x);})">${tm.running ? "⏸" : "▶"}</button>
+            <button class="mini-cta" onclick="pushOp('toggle_timer',{id:'${tm.id}'},d=>{d.timers=(d.timers||[]).map(x=>x.id==='${tm.id}'?{...x,running:!x.running}:x);})">${tm.running ? "Pausar" : "Iniciar"}</button>
             <button class="mini-cta" onclick="pushOp('reset_timer',{id:'${tm.id}'},d=>{d.timers=(d.timers||[]).map(x=>x.id==='${tm.id}'?{...x,running:false,remainingSec:x.durationSec}:x);})">↺</button>
-            <button class="del-btn" onclick="pushOp('delete_timer',{id:'${tm.id}'},d=>{d.timers=(d.timers||[]).filter(x=>x.id!=='${tm.id}');})">🗑️</button>
+            <button class="del-btn" onclick="pushOp('delete_timer',{id:'${tm.id}'},d=>{d.timers=(d.timers||[]).filter(x=>x.id!=='${tm.id}');})" aria-label="Excluir">${icon("trash")}</button>
           </div>
         </div>`).join("") || '<div class="dash-sub">Nenhum timer ativo. Escolha um preset acima!</div>'}
       </div>`;
@@ -1670,25 +1779,25 @@ function renderMain() {
     }
     localMsgs.forEach((m) => { if (!hist.some((x) => x.text === m.text)) hist.push(m); });
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">💬 Conversa Completa</div><div class="view-sub">Histórico sincronizado com o PC</div></div><button class="del-btn" onclick="clearChat()">🧹 Limpar</button></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("chat")} Conversa Completa</div><div class="view-sub">Histórico sincronizado com o PC</div></div><button class="del-btn" onclick="clearChat()"> Limpar</button></div>
       <div class="card">
         <div style="display:flex;flex-direction:column;gap:9px;min-height:220px;max-height:400px;overflow-y:auto;margin-bottom:10px">
           ${hist.map((m) => `<div class="msg-row ${m.role === "user" ? "u" : "a"}">
             <div class="msg-bbl" style="font-size:13px">${esc(m.text)}</div>
             ${Array.isArray(m.actionLabels) && m.actionLabels.length ? `<div class="tag-row">${m.actionLabels.map((l) => `<span class="badge green">${esc(l)}</span>`).join("")}</div>` : ""}
-            <div class="row-sub">${new Date(m.createdAt || Date.now()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} ${m.role !== "user" ? `<button class="mini-cta" style="padding:2px 6px;font-size:10px" onclick="speakText(${JSON.stringify(m.text)})">🔊</button>` : ""}</div>
+            <div class="row-sub">${new Date(m.createdAt || Date.now()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} ${m.role !== "user" ? `<button class="mini-cta" style="padding:2px 6px;font-size:10px" onclick="speakText(${JSON.stringify(m.text)})" aria-label="Ouvir">${icon("speaker")}</button>` : ""}</div>
           </div>`).join("") || '<div class="dash-sub">Nenhuma mensagem ainda.</div>'}
         </div>
         <form class="pill-form" style="margin-bottom:0" onsubmit="sendCommand(event)">
           <input class="pill-inp" id="chatInp" placeholder="Digite sua mensagem ou comando..." />
           <button class="circle-btn" type="submit">➤</button>
-          <button class="circle-btn mic-btn" type="button" onclick="startVoiceInput()">🎙️</button>
+          <button class="circle-btn mic-btn" type="button" onclick="startVoiceInput()" aria-label="Falar comando">${icon("mic")}</button>
         </form>
       </div>`;
   } else if (subTab === "memory") {
     const mems = Array.isArray(d.memories) ? d.memories : [];
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">🧠 Memória Permanente</div><div class="view-sub">${mems.length} fato(s) que o Drakars lembra</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("memory")} Memória Permanente</div><div class="view-sub">${mems.length} fato(s) que o Drakars lembra</div></div></div>
       <form class="card" onsubmit="addMemoryForm(event)">
         <div class="form-row"><input class="inp" id="memContent" placeholder="Ex: Meu foco é sites de clínicas e hamburguerias..." required /></div>
         <div class="form-row"><select class="inp" id="memCat"><option>Geral</option><option>Preferência</option><option>CDHU</option><option>Casa</option><option>Dev</option></select><button class="btn-go" type="submit">+ Salvar</button></div>
@@ -1696,45 +1805,45 @@ function renderMain() {
       <div class="card">
         ${mems.map((m) => `<div class="row-item">
           <div class="row-ttl">${esc(m.content)}<div class="tag-row"><span class="badge amber">${esc(m.category || "Geral")}</span></div></div>
-          <button class="del-btn" onclick="pushOp('delete_memory',{id:'${m.id}'},d=>{d.memories=(d.memories||[]).filter(x=>x.id!=='${m.id}');})">🗑️</button>
+          <button class="del-btn" onclick="pushOp('delete_memory',{id:'${m.id}'},d=>{d.memories=(d.memories||[]).filter(x=>x.id!=='${m.id}');})" aria-label="Excluir">${icon("trash")}</button>
         </div>`).join("") || '<div class="dash-sub">Nenhuma memória registrada.</div>'}
       </div>`;
   } else if (subTab === "music") {
     const media = d.media || { title: "Nenhuma música tocando", artist: "PC / Windows", album: "", status: "Paused", app: "", volumeLevel: 50, muted: false };
     const isPlaying = String(media.status || "").toLowerCase() === "playing";
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">🎵 Música &amp; Mídia do PC</div><div class="view-sub">Controle remoto do áudio no Windows</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("music")} Música &amp; Mídia do PC</div><div class="view-sub">Controle remoto do áudio no Windows</div></div></div>
       <div class="card">
         <div style="font-size:17px;font-weight:800;color:#fff">${esc(media.title)}</div>
         <div class="row-sub" style="font-size:12.5px">${esc(media.artist)}${media.album ? " • " + esc(media.album) : ""}</div>
         <div class="tag-row" style="margin-top:8px"><span class="badge ${isPlaying ? "green" : "amber"}">${esc(media.status)}</span>${media.app ? `<span class="badge">${esc(media.app)}</span>` : ""}</div>
         <div class="form-row" style="margin-top:12px">
-          <button class="btn-go" style="flex:1;background:#1D2128;color:#fff" onclick="pushOp('media_control',{action:'previous'},null,'⏮ Anterior')">⏮ Anterior</button>
-          <button class="btn-go" style="flex:1.4" onclick="pushOp('media_control',{action:'play_pause'},null,'⏯ Play/Pause')">${isPlaying ? "⏸ Pausar" : "▶ Tocar"}</button>
-          <button class="btn-go" style="flex:1;background:#1D2128;color:#fff" onclick="pushOp('media_control',{action:'next'},null,'⏭ Próxima')">⏭ Próxima</button>
+          <button class="btn-go" style="flex:1;background:var(--card2);color:var(--ink)" onclick="pushOp('media_control',{action:'previous'},null,' Anterior')"> Anterior</button>
+          <button class="btn-go" style="flex:1.4" onclick="pushOp('media_control',{action:'play_pause'},null,' Play/Pause')">${isPlaying ? " Pausar" : " Tocar"}</button>
+          <button class="btn-go" style="flex:1;background:var(--card2);color:var(--ink)" onclick="pushOp('media_control',{action:'next'},null,' Próxima')"> Próxima</button>
         </div>
         <div class="form-row" style="align-items:center;margin-top:10px;margin-bottom:0">
-          <span style="font-size:12px;color:var(--muted)">🔊 ${Math.round(media.volumeLevel || 50)}%</span>
+          <span style="font-size:12px;color:var(--muted)"> ${Math.round(media.volumeLevel || 50)}%</span>
           <input type="range" min="0" max="100" value="${Math.round(media.volumeLevel || 50)}" style="flex:1" onchange="pushOp('media_control',{action:'set_volume',level:Number(this.value)},d=>{if(d.media)d.media.volumeLevel=Number(this.value);},'Volume ajustado')" />
-          <button class="mini-cta" onclick="pushOp('media_control',{action:'toggle_mute',muted:${!media.muted}},d=>{if(d.media)d.media.muted=!d.media.muted;})">${media.muted ? "🔇 Mudo" : "🔊 Som"}</button>
+          <button class="mini-cta" onclick="pushOp('media_control',{action:'toggle_mute',muted:${!media.muted}},d=>{if(d.media)d.media.muted=!d.media.muted;})">${media.muted ? " Mudo" : " Som"}</button>
         </div>
       </div>
       <div class="card">
         <div class="panel-hdr"><span>Abrir Player no PC</span></div>
         <div class="tag-row">
-          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'spotify'},null,'Abrindo Spotify no PC')">💚 Spotify</button>
-          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'https://music.youtube.com'},null,'Abrindo YouTube Music no PC')">🔴 YouTube Music</button>
+          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'spotify'},null,'Abrindo Spotify no PC')"> Spotify</button>
+          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'https://music.youtube.com'},null,'Abrindo YouTube Music no PC')"> YouTube Music</button>
         </div>
       </div>`;
   } else if (subTab === "calendar") {
     const cals = (d.calendarEvents || []).slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">📅 Calendário Pessoal &amp; Casal</div><div class="view-sub">${cals.filter((c) => c.date >= today).length} próximo(s) evento(s)</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("calendar")} Calendário Pessoal &amp; Casal</div><div class="view-sub">${cals.filter((c) => c.date >= today).length} próximo(s) evento(s)</div></div></div>
       <form class="card" onsubmit="addCalendarForm(event)">
         <div class="form-row"><input class="inp" id="calTitle" placeholder="Compromisso..." required /></div>
         <div class="form-row"><input class="inp" id="calDate" type="date" value="${today}" /><input class="inp" id="calTime" type="time" /></div>
         <div class="form-row">
-          <select class="inp" id="calCat"><option value="casal">Casal ❤️</option><option value="familia">Família</option><option value="pessoal">Pessoal</option><option value="saude">Saúde</option><option value="contas">Contas</option><option value="lazer">Lazer</option></select>
+          <select class="inp" id="calCat"><option value="casal">Casal</option><option value="familia">Família</option><option value="pessoal">Pessoal</option><option value="saude">Saúde</option><option value="contas">Contas</option><option value="lazer">Lazer</option></select>
           <select class="inp" id="calPerson"><option value="casal">Nós dois</option><option value="eu">Eu</option><option value="esposa">${esc(partner)}</option></select>
           <button class="btn-go btn-rose" type="submit">+ Agendar</button>
         </div>
@@ -1742,7 +1851,7 @@ function renderMain() {
       <div class="card">
         ${cals.map((c) => `<div class="row-item">
           <div class="row-ttl">${esc(c.title)}<div class="row-sub">${c.date}${c.time ? " • " + c.time : ""} • ${esc(c.category)} • ${esc(c.person)}</div></div>
-          <button class="del-btn" onclick="pushOp('delete_calendar_event',{id:'${c.id}'},d=>{d.calendarEvents=(d.calendarEvents||[]).filter(x=>x.id!=='${c.id}');})">🗑️</button>
+          <button class="del-btn" onclick="pushOp('delete_calendar_event',{id:'${c.id}'},d=>{d.calendarEvents=(d.calendarEvents||[]).filter(x=>x.id!=='${c.id}');})" aria-label="Excluir">${icon("trash")}</button>
         </div>`).join("") || '<div class="dash-sub">Nenhum evento no calendário.</div>'}
       </div>`;
   } else if (subTab === "finance") {
@@ -1752,37 +1861,37 @@ function renderMain() {
     const exp = txs.filter((x) => x.type === "expense").reduce((a, b) => a + Number(b.amount || 0), 0) + (d.recurringBills || []).reduce((a, b) => a + Number(b.amount || 0), 0);
     const bal = inc - exp, banks = d.bankAccounts || [], cards = d.creditCards || [], goals = d.savingsGoals || [];
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">💰 Nós no Azul (${month})</div><div class="view-sub">Você &amp; ${esc(partner)} • Gestão do casal</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("finance")} Nós no Azul (${month})</div><div class="view-sub">Você &amp; ${esc(partner)} • Gestão do casal</div></div></div>
       <div style="display:flex;gap:8px;margin-bottom:10px">
-        <a class="btn-go btn-rose" style="flex:1" href="${esc(getNosNoAzulBase(d))}/gasto.html">💸 Lançar Gasto</a>
-        <a class="btn-go" style="flex:1;background:#1D2128;color:#fff;border:1px solid rgba(255,255,255,.15)" href="${esc(getNosNoAzulBase(d))}/">📊 Nós no Azul Completo ↗</a>
+        <a class="btn-go btn-rose" style="flex:1" href="${esc(getNosNoAzulBase(d))}/gasto.html"> Lançar Gasto</a>
+        <a class="btn-go" style="flex:1;background:var(--card2);color:var(--ink);border:1px solid rgba(255,255,255,.15)" href="${esc(getNosNoAzulBase(d))}/"> Nós no Azul Completo</a>
       </div>
       <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-lbl">Entradas</div><div class="kpi-val" style="color:#9AF549">${fmtBrl(inc)}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Entradas</div><div class="kpi-val" style="color:var(--accent-ink)">${fmtBrl(inc)}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">Saídas + Fixas</div><div class="kpi-val" style="color:#FDA4AF">${fmtBrl(exp)}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Saldo Livre</div><div class="kpi-val" style="color:${bal >= 0 ? "#9AF549" : "#F87171"}">${fmtBrl(bal)}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Saldo Livre</div><div class="kpi-val" style="color:${bal >= 0 ? "var(--accent-ink)" : "#F87171"}">${fmtBrl(bal)}</div></div>
       </div>
       ${banks.length || cards.length ? `<div class="card"><div class="panel-hdr"><span>Contas &amp; Cartões</span></div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
         ${banks.map((b) => {
           const isRes = b.accountType === "investment" || b.accountType === "savings" || /cofrinho|reserva|cdi|poupan/i.test(b.name || "");
           const isVr = b.accountType === "voucher";
           const tag = isRes ? `<div style="font-size:9.5px;color:#FCD34D;margin-top:2px">Reserva / Invest.</div>` : isVr ? `<div style="font-size:9.5px;color:#A7F3D0;margin-top:2px">Vale / Crédito</div>` : `<div style="font-size:9.5px;color:var(--muted);margin-top:2px">Conta Corrente</div>`;
-          return `<div style="min-width:130px;background:var(--card2);border-left:4px solid ${BANK_COLORS[b.bankKey] || "#7EE823"};border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700">${esc(b.name)}</div>${tag}<div style="font-size:13px;font-weight:800;color:#9AF549;margin-top:2px">${fmtBrl(b.balance)}</div></div>`;
+          return `<div style="min-width:130px;background:var(--card2);border-left:4px solid ${BANK_COLORS[b.bankKey] || "#a8c2a7"};border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700">${esc(b.name)}</div>${tag}<div style="font-size:13px;font-weight:800;color:var(--accent-ink);margin-top:2px">${fmtBrl(b.balance)}</div></div>`;
         }).join("")}
-        ${cards.map((c) => `<div style="min-width:135px;background:var(--card2);border-left:4px solid ${BANK_COLORS[c.bankKey] || "#FB7185"};border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700">${esc(c.name)}</div><div style="font-size:12px;font-weight:700;color:#FDA4AF;margin-top:2px">Fat: ${fmtBrl(c.monthUsed)}</div></div>`).join("")}
+        ${cards.map((c) => `<div style="min-width:135px;background:var(--card2);border-left:4px solid ${BANK_COLORS[c.bankKey] || "#d9a9b1"};border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700">${esc(c.name)}</div><div style="font-size:12px;font-weight:700;color:#FDA4AF;margin-top:2px">Fat: ${fmtBrl(c.monthUsed)}</div></div>`).join("")}
       </div></div>` : ""}
       ${goals.length ? `<div class="card"><div class="panel-hdr"><span>Metas do Casal</span></div>${goals.map((g) => {
         const pct = Math.min(100, Math.round((Number(g.currentAmount || 0) / Math.max(1, Number(g.targetAmount || 1))) * 100));
-        return `<div class="row-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>${esc(g.icon || "🎯")} ${esc(g.title)}</span><span style="color:#9AF549">${pct}%</span></div><div class="xp-track" style="margin-top:5px"><div class="xp-fill" style="width:${Math.max(4, pct)}%;background:linear-gradient(90deg,#FB7185,#7EE823)"></div></div><div class="row-sub">${fmtBrl(g.currentAmount)} de ${fmtBrl(g.targetAmount)}</div></div>`;
+        return `<div class="row-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>${icon("finance")} ${esc(g.title)}</span><span style="color:var(--accent-ink)">${pct}%</span></div><div class="xp-track" style="margin-top:5px"><div class="xp-fill" style="width:${Math.max(4, pct)}%;background:linear-gradient(90deg,#d9a9b1,#a8c2a7)"></div></div><div class="row-sub">${fmtBrl(g.currentAmount)} de ${fmtBrl(g.targetAmount)}</div></div>`;
       }).join("")}</div>` : ""}
-      <div class="card"><div class="panel-hdr"><span>Últimos Lançamentos</span></div>${txs.slice(0, 8).map((x) => `<div class="row-item"><div class="row-ttl">${esc(x.title)}<div class="row-sub">${x.date} • ${esc(x.category)}</div></div><b style="color:${x.type === "income" ? "#9AF549" : "#FDA4AF"};font-size:12.5px">${x.type === "income" ? "+" : "-"}${fmtBrl(x.amount)}</b></div>`).join("") || '<div class="dash-sub">Sem lançamentos no mês.</div>'}</div>`;
+      <div class="card"><div class="panel-hdr"><span>Últimos Lançamentos</span></div>${txs.slice(0, 8).map((x) => `<div class="row-item"><div class="row-ttl">${esc(x.title)}<div class="row-sub">${x.date} • ${esc(x.category)}</div></div><b style="color:${x.type === "income" ? "var(--accent-ink)" : "#FDA4AF"};font-size:12.5px">${x.type === "income" ? "+" : "-"}${fmtBrl(x.amount)}</b></div>`).join("") || '<div class="dash-sub">Sem lançamentos no mês.</div>'}</div>`;
   } else if (subTab === "shopping") {
     const shops = Array.isArray(d.shoppingList) ? d.shoppingList : [];
     const list = shops.filter((s) => uiState.shopCat === "Todos" || s.category === uiState.shopCat);
     bodyHtml = `
       <div class="view-hdr">
-        <div><div class="view-title">🛒 Lista de Compras</div><div class="view-sub">${shops.filter((s) => !s.checked).length} item(ns) faltando</div></div>
-        <button class="mini-cta" onclick="pushOp('clear_checked_shopping',{},d=>{d.shoppingList=(d.shoppingList||[]).filter(x=>!x.checked);},'Marcados limpos')">🧹 Limpar</button>
+        <div><div class="view-title">${icon("shopping")} Lista de Compras</div><div class="view-sub">${shops.filter((s) => !s.checked).length} item(ns) faltando</div></div>
+        <button class="mini-cta" onclick="pushOp('clear_checked_shopping',{},d=>{d.shoppingList=(d.shoppingList||[]).filter(x=>!x.checked);},'Marcados limpos')"> Limpar</button>
       </div>
       <form class="card" onsubmit="addShoppingForm(event)">
         <div class="form-row"><input class="inp" id="shopTitle" placeholder="Item (ex: Café, Detergente)..." required /></div>
@@ -1797,34 +1906,34 @@ function renderMain() {
         ${list.map((s) => `<div class="row-item">
           <button class="chk ${s.checked ? "done" : ""}" onclick="pushOp('toggle_shopping_item',{id:'${s.id}'},d=>{d.shoppingList=(d.shoppingList||[]).map(x=>x.id==='${s.id}'?{...x,checked:!x.checked}:x);})">${s.checked ? "✓" : ""}</button>
           <div class="row-ttl ${s.checked ? "done" : ""}">${esc(s.title)}<div class="row-sub">${esc(s.category)}${s.quantity ? " • " + esc(s.quantity) : ""}</div></div>
-          <button class="del-btn" onclick="pushOp('delete_shopping_item',{id:'${s.id}'},d=>{d.shoppingList=(d.shoppingList||[]).filter(x=>x.id!=='${s.id}');})">🗑️</button>
+          <button class="del-btn" onclick="pushOp('delete_shopping_item',{id:'${s.id}'},d=>{d.shoppingList=(d.shoppingList||[]).filter(x=>x.id!=='${s.id}');})" aria-label="Excluir">${icon("trash")}</button>
         </div>`).join("") || '<div class="dash-sub">Lista vazia.</div>'}
       </div>`;
   } else if (subTab === "mypc") {
     const st = d.pcStats || {};
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">💻 Meu PC</div><div class="view-sub">${st.hostname ? `${esc(st.hostname)} • Uptime ${fmtUptime(st.uptimeSec)}` : "Aguardando telemetria do PC"}</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("mypc")} Meu PC</div><div class="view-sub">${st.hostname ? `${esc(st.hostname)} • Uptime ${fmtUptime(st.uptimeSec)}` : "Aguardando telemetria do PC"}</div></div></div>
       <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-lbl">CPU</div><div class="kpi-val" style="color:#9AF549">${st.cpuPercent != null ? st.cpuPercent + "%" : "—"}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">CPU</div><div class="kpi-val" style="color:var(--accent-ink)">${st.cpuPercent != null ? st.cpuPercent + "%" : "—"}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">Memória RAM</div><div class="kpi-val" style="color:#38BDF8">${st.memPercent != null ? `${st.memUsedGb}/${st.memTotalGb}GB` : "—"}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Disco C:</div><div class="kpi-val" style="color:#FDE68A">${st.diskPercent != null ? `${st.diskPercent}%` : "—"}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Disco C:</div><div class="kpi-val" style="color:#765420">${st.diskPercent != null ? `${st.diskPercent}%` : "—"}</div></div>
       </div>
       <div class="card">
         <div class="panel-hdr"><span>Ações Remotas no Windows</span></div>
         <div class="tag-row">
-          <button class="btn-go" onclick="pushOp('pc_system_action',{action:'screenshot'},null,'📸 Captura disparada no PC')">📸 Capturar Tela</button>
-          <button class="mini-cta" onclick="pushOp('pc_system_action',{action:'lock'},null,'🔒 PC bloqueado')">🔒 Bloquear PC</button>
-          <button class="mini-cta" onclick="pushOp('pc_system_action',{action:'sleep'},null,'😴 PC entrando em suspensão')">😴 Suspender</button>
+          <button class="btn-go" onclick="pushOp('pc_system_action',{action:'screenshot'},null,' Captura disparada no PC')"> Capturar Tela</button>
+          <button class="mini-cta" onclick="pushOp('pc_system_action',{action:'lock'},null,' PC bloqueado')"> Bloquear PC</button>
+          <button class="mini-cta" onclick="pushOp('pc_system_action',{action:'sleep'},null,' PC entrando em suspensão')"> Suspender</button>
         </div>
       </div>
       <div class="card">
         <div class="panel-hdr"><span>Abrir Programas no PC</span></div>
         <div class="tag-row" style="margin-bottom:10px">
-          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'chrome'},null,'Abrindo Chrome')">🌐 Chrome</button>
-          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'code'},null,'Abrindo VS Code')">💻 VS Code</button>
-          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'explorer'},null,'Abrindo Explorer')">📁 Explorer</button>
-          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'spotify'},null,'Abrindo Spotify')">🎵 Spotify</button>
-          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'wt'},null,'Abrindo Terminal')">⌨️ Terminal</button>
+          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'chrome'},null,'Abrindo Chrome')"> Chrome</button>
+          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'code'},null,'Abrindo VS Code')"> VS Code</button>
+          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'explorer'},null,'Abrindo Explorer')"> Explorer</button>
+          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'spotify'},null,'Abrindo Spotify')"> Spotify</button>
+          <button class="mini-cta" onclick="pushOp('pc_launch_app',{target:'wt'},null,'Abrindo Terminal')"> Terminal</button>
         </div>
         <form class="form-row" style="margin-bottom:0" onsubmit="launchPcAppForm(event)"><input class="inp" id="pcAppInp" placeholder="Outro comando, app ou URL..." /><button class="btn-go" type="submit">Abrir</button></form>
       </div>`;
@@ -1837,21 +1946,21 @@ function renderMain() {
       : syncErrCode === 401
         ? `<span class="badge rose">Token Expirado (401)</span>`
         : isPermTok
-          ? `<span class="badge green">🔒 Token Permanente (não expira)</span>`
+          ? `<span class="badge green"> Token Permanente (não expira)</span>`
           : isTempCli
-            ? `<span class="badge amber">⚠️ Token temporário gh CLI</span>`
+            ? `<span class="badge amber"> Token temporário gh CLI</span>`
             : `<span class="badge green">Conectado</span>`;
 
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">📱 Celular &amp; Widget iPhone</div><div class="view-sub">Conexão persistente 4G/5G e Casinha 2D</div></div></div>
+      <div class="view-hdr"><div><div class="view-title">${icon("mobile")} Celular &amp; Widget iPhone</div><div class="view-sub">Conexão persistente 4G/5G e Casinha 2D</div></div></div>
       <div class="card">
         <div class="panel-hdr"><span>Widget 2D do iPhone (Scriptable)</span><span class="badge green">3 Casas de Hogwarts</span></div>
         <div class="row-sub" style="margin-bottom:10px">Escolha Sonserina (CDHU), Grifinória (Home) ou Corvinal (Dev) em 6 cenários de Hogwarts com tarefas ao vivo e login automático ao tocar.</div>
-        <button class="btn-go" style="width:100%" onclick="openWidgetModal()">🏠 Configurar &amp; Copiar Widget 2D</button>
+        <button class="btn-go" style="width:100%" onclick="openWidgetModal()"> Configurar &amp; Copiar Widget 2D</button>
       </div>
       <div class="card">
         <div class="panel-hdr"><span>Conexão Nuvem (GitHub Gist)</span>${permBadge}</div>
-        ${isTempCli ? `<div class="row-sub" style="color:#FDE68A;margin-bottom:8px">Dica para nunca deslogar: no Drakars PC (aba Celular), clique em <b>Criar Token Permanente</b> e cole o token lá — depois escaneie o QR Code 1 única vez.</div>` : ""}
+        ${isTempCli ? `<div class="row-sub" style="color:#765420;margin-bottom:8px">Dica para nunca deslogar: no Drakars PC (aba Celular), clique em <b>Criar Token Permanente</b> e cole o token lá — depois escaneie o QR Code 1 única vez.</div>` : ""}
         <form onsubmit="pastePairingLinkForm(event)" style="margin-bottom:10px">
           <div class="row-sub" style="margin-bottom:4px">Colar Link Completo do PC (atualiza tudo com 1 toque):</div>
           <div class="form-row" style="margin-bottom:0">
@@ -1880,7 +1989,7 @@ function renderAll() {
 // ---------------- Widget Modal ----------------
 function populateSceneSelect(preselect) {
   const scSel = document.getElementById("wmScene");
-  scSel.innerHTML = `<option value="auto">🔄 Rotação Automática</option>` + SCENES_HP.map((s) => `<option value="${s.id}">${s.label}</option>`).join("");
+  scSel.innerHTML = `<option value="auto"> Rotação Automática</option>` + SCENES_HP.map((s) => `<option value="${s.id}">${s.label}</option>`).join("");
   if (preselect && (preselect === "auto" || SCENES_HP.some((s) => s.id === preselect))) scSel.value = preselect;
 }
 function openWidgetModal() {

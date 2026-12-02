@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-<meta name="theme-color" content="#0E1013" />
+<meta name="theme-color" content="#f5f7f3" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Drakars" />
@@ -13,27 +13,26 @@
 <link rel="stylesheet" href="./drakars-app.css" />
 </head>
 <body>
-  <div class="ambient-wash" id="ambientWash"></div>
-  <div class="wave-sweep" id="waveSweep"></div>
 
   <div class="drawer-bg" id="drawerBg" onclick="closeDrawer()"></div>
+  <input type="file" id="galleryPhotoInput" accept="image/*" onchange="uploadGalleryPhoto(event)" hidden />
+  <div class="drawer-edge" id="drawerEdge" aria-hidden="true"></div>
   <aside class="drawer" id="sidebarDrawer" aria-label="Menu de abas do Drakars">
     <div class="drawer-hdr">
       <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px">
         <img src="./icon.svg" width="22" height="22" alt="" style="border-radius:6px" />
         <span>Todas as Abas</span>
       </div>
-      <button class="close-btn" onclick="closeDrawer()" aria-label="Fechar menu">✕</button>
+      <button class="close-btn" onclick="closeDrawer()" aria-label="Fechar menu"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <nav class="drawer-nav" id="drawerNav"></nav>
   </aside>
 
   <div class="app-shell">
     <header class="pc-header">
-      <div class="pc-header-wash" id="sidebarWash"></div>
       <div class="pc-top-row">
         <div class="avatar-identity">
-          <button type="button" class="menu-btn" onclick="openDrawer()" aria-label="Abrir todas as abas">☰</button>
+          <button type="button" class="menu-btn" id="menuTrigger" onclick="openDrawer()" aria-label="Abrir todas as abas" aria-controls="sidebarDrawer" aria-expanded="false"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h16"/></svg></button>
           <div class="avatar-box" id="headerAvatarBox" onclick="pokeCompanion()" title="Tocar no assistente"></div>
           <div style="min-width:0">
             <div class="asst-title" id="asstName">Drakars</div>
@@ -45,8 +44,8 @@
         </div>
 
         <div class="top-btns">
-          <button class="ico-pill widget-cta" onclick="openWidgetModal()">🏠 Widget</button>
-          <button class="ico-pill" onclick="sync()" title="Sincronizar">↻</button>
+          <button class="ico-pill widget-cta" onclick="openWidgetModal()"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7M6 10v10h12V10m-8 10v-5h4v5"/></svg> Widget</button>
+          <button class="ico-pill" onclick="sync()" title="Sincronizar" aria-label="Sincronizar"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10a7 7 0 1 0 0 6m0-11v5h-5"/></svg></button>
         </div>
       </div>
 
@@ -59,9 +58,9 @@
 
       <div class="switcher">
         <div class="switch-ind" id="switchInd"></div>
-        <button class="switch-btn" id="sw-work" onclick="setMode('work')">💼 CDHU</button>
-        <button class="switch-btn" id="sw-home" onclick="setMode('home')">🏠 Home</button>
-        <button class="switch-btn" id="sw-dev" onclick="setMode('dev')">🚀 Dev</button>
+        <button class="switch-btn" id="sw-work" onclick="setMode('work')"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16m-9 0v2h2v-2"/></svg> CDHU</button>
+        <button class="switch-btn" id="sw-home" onclick="setMode('home')"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7M6 10v10h12V10m-8 10v-5h4v5"/></svg> Home</button>
+        <button class="switch-btn" id="sw-dev" onclick="setMode('dev')"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/></svg> Dev</button>
       </div>
     </header>
 
@@ -74,22 +73,22 @@
   <div class="modal-bg" id="widgetModal" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
       <div class="modal-hdr">
-        <h2 id="wmTitle">🏠 Widget 2D no iPhone</h2>
-        <button class="close-btn" onclick="closeWidgetModal()" aria-label="Fechar">✕</button>
+        <h2 id="wmTitle"> Widget 2D no iPhone</h2>
+        <button class="close-btn" onclick="closeWidgetModal()" aria-label="Fechar"><svg class="drakars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
 
       <div class="step-box">
         <b>1.</b> Abra o app <b>Scriptable</b> no iPhone (script <b>Casinha Drakars</b>).<br />
         <b>2.</b> Escolha a Casa de Hogwarts (Grifinória, Sonserina ou Corvinal) e o cenário 2D abaixo (no Automático ele gira pelos lugares de Hogwarts ao longo do dia).<br />
-        <b>3.</b> Toque em <b>Copiar Script Pronto</b>, cole no Scriptable e aperte ▶.
+        <b>3.</b> Toque em <b>Copiar Script Pronto</b>, cole no Scriptable e aperte.
       </div>
 
       <div class="opt-row">
         <span>Casa do Chapéu:</span>
         <select id="wmHouse" class="inp" style="flex:0 0 185px;padding:7px 9px" onchange="populateSceneSelect()">
-          <option value="gryffindor">🦁 Grifinória (Home)</option>
-          <option value="slytherin">🐍 Sonserina (CDHU)</option>
-          <option value="ravenclaw">🦅 Corvinal (Dev Studio)</option>
+          <option value="gryffindor"> Grifinória (Home)</option>
+          <option value="slytherin"> Sonserina (CDHU)</option>
+          <option value="ravenclaw"> Corvinal (Dev Studio)</option>
         </select>
       </div>
 
@@ -103,7 +102,7 @@
         <input type="checkbox" id="wmIncludeCreds" checked />
       </label>
 
-      <button class="btn-copy" onclick="copyWidgetScript()">📋 Copiar Script Pronto da Casinha</button>
+      <button class="btn-copy" onclick="copyWidgetScript()"> Copiar Script Pronto da Casinha</button>
       <button class="ico-pill" style="width:100%;justify-content:center;padding:9px" onclick="toggleManualCode()">Mostrar / Selecionar código manualmente</button>
       <textarea class="code-box" id="manualCodeBox" readonly></textarea>
     </div>
