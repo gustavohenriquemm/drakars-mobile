@@ -9,296 +9,272 @@
 <meta name="apple-mobile-web-app-title" content="Drakars" />
 <link rel="icon" type="image/svg+xml" href="./icon.svg" />
 <link rel="apple-touch-icon" href="./icon.svg" />
-<title>Assistente Drakars — Casinha</title>
+<title>Assistente Drakars</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   :root{
     --bg:#0E1013;
-    --card:#16191F;
-    --card2:#1D2129;
-    --line:rgba(255,255,255,.09);
+    --sidebar:#111317;
+    --card:#16191E;
+    --card2:#1D2128;
+    --line:rgba(255,255,255,.08);
     --green:#7EE823;
-    --amber:#FBBF24;
-    --muted:rgba(255,255,255,.62);
+    --rose:#FB7185;
+    --purple:#A855F7;
+    --amber:#F59E0B;
+    --muted:rgba(255,255,255,.55);
   }
-  html,body{background:var(--bg);color:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
-  body{padding:max(12px,env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
+  html,body{background:var(--bg);color:#F3F4F6;font-family:'Segoe UI',Inter,-apple-system,BlinkMacSystemFont,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+  body{padding:max(10px,env(safe-area-inset-top)) 12px calc(78px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;position:relative}
 
-  /* Top Bar */
-  .top-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
-  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15.5px}
-  .brand img{width:24px;height:24px;border-radius:7px}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
-  .dot.off{background:#F59E0B;box-shadow:0 0 8px #F59E0B}
-  .top-actions{display:flex;align-items:center;gap:6px}
-  .pill-btn{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
-  .pet-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
-  .pet-tab{border:none;background:transparent;color:var(--muted);padding:8px 10px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s}
-  .pet-tab.active{background:linear-gradient(135deg,#25351A,#1C2716);color:#A8F85B;border:1px solid rgba(126,232,35,.28)}
+  /* Ambient radial wash matching PC ExpandedHub + Sidebar */
+  .ambient-wash{position:fixed;top:0;left:0;right:0;height:230px;pointer-events:none;z-index:0;transition:background .45s ease}
+  .wave-sweep{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0}
+  .wave-sweep.play{animation:waveSweep 560ms cubic-bezier(.22,1,.36,1) forwards}
+  .app-shell{position:relative;z-index:2}
 
-  /* Casinha Stage */
-  .casinha-card{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 42px rgba(0,0,0,.48);margin-bottom:12px}
-  .casinha-stage{position:relative;height:266px;overflow:hidden;transition:background .4s ease}
-  .casinha-stage.period-morning{background:linear-gradient(180deg,#1B1E2C 0%,#262133 66%,#2D1E17 66%,#221711 100%)}
-  .casinha-stage.period-afternoon{background:linear-gradient(180deg,#161B2A 0%,#21283B 66%,#2B1D16 66%,#201510 100%)}
-  .casinha-stage.period-evening{background:linear-gradient(180deg,#151324 0%,#221B33 66%,#2A1B14 66%,#1F140E 100%)}
-  .casinha-stage.period-night{background:linear-gradient(180deg,#0B0E18 0%,#151829 66%,#201612 66%,#17100D 100%)}
+  /* PC Companion Header Card (Sidebar parity) */
+  .pc-header{background:rgba(17,19,23,.94);border:1px solid var(--line);border-radius:18px;padding:11px 12px;margin-bottom:10px;backdrop-filter:blur(10px);position:relative;overflow:hidden}
+  .pc-header-wash{position:absolute;inset:0 0 auto 0;height:96px;pointer-events:none;transition:background .45s ease}
+  .pc-top-row{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .avatar-identity{display:flex;align-items:center;gap:10px;min-width:0}
+  .avatar-box{width:50px;height:50px;border-radius:13px;background:rgba(7,8,10,.88);border:1px solid rgba(255,255,255,.11);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;overflow:hidden}
+  .asst-title{font-size:15px;font-weight:800;color:#fff;line-height:1.2}
+  .status-line{display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.65);margin-top:2px}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .status-dot.off{background:#F59E0B;box-shadow:0 0 8px #F59E0B}
+  .top-btns{display:flex;align-items:center;gap:5px;flex-shrink:0}
+  .ico-pill{background:rgba(255,255,255,.07);border:1px solid var(--line);color:#fff;border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+  .ico-pill.widget-cta{background:rgba(126,232,35,.15);border-color:rgba(126,232,35,.35);color:#A8F85B}
 
-  .roof-eaves{position:absolute;top:0;left:0;right:0;height:20px;background:linear-gradient(180deg,#090B10,#151822);border-bottom:2.5px solid #D97706;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:10px;font-weight:800;color:#FDE68A;letter-spacing:.04em}
-  .room-window{position:absolute;top:34px;left:18px;width:88px;height:78px;border-radius:12px;border:3.5px solid #3D2F26;overflow:hidden;z-index:2;box-shadow:inset 0 0 14px rgba(0,0,0,.35)}
-  .period-morning .room-window{background:linear-gradient(180deg,#FB923C,#FEF08A)}
-  .period-afternoon .room-window{background:linear-gradient(180deg,#0284C7,#BAE6FD)}
-  .period-evening .room-window{background:linear-gradient(180deg,#312E81,#FB7185)}
-  .period-night .room-window{background:linear-gradient(180deg,#060913,#1E1B4B)}
-  .win-cross-v{position:absolute;top:0;bottom:0;left:50%;width:3px;transform:translateX(-50%);background:#3D2F26}
-  .win-cross-h{position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);background:#3D2F26}
-  .celestial{position:absolute;top:12px;right:12px;width:16px;height:16px;border-radius:50%;background:#FEF08A;box-shadow:0 0 12px rgba(254,240,138,.8)}
-  .period-night .celestial,.period-evening .celestial{background:#FEF9C3;box-shadow:-4px 0 0 0 #FEF9C3}
-  .star-dot{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.85;display:none}
-  .period-night .star-dot,.period-evening .star-dot{display:block;animation:twinkle 2.4s ease-in-out infinite}
-  .s1{top:14px;left:16px}.s2{top:26px;left:34px;animation-delay:.7s}.s3{top:52px;left:20px;animation-delay:1.4s}
+  .sidebar-bubble{position:relative;z-index:1;margin-top:8px;padding:6px 10px;border-radius:11px;background:rgba(255,255,255,.95);color:#0B0D11;font-size:11px;font-weight:800;line-height:1.35;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 
-  .shelf{position:absolute;top:56px;right:20px;width:78px;height:7px;border-radius:4px;background:#4A3424;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.4)}
-  .shelf-book1{position:absolute;bottom:7px;left:10px;width:10px;height:20px;border-radius:2px;background:#BE123C}
-  .shelf-book2{position:absolute;bottom:7px;left:22px;width:9px;height:16px;border-radius:2px;background:#0EA5E9}
-  .shelf-plant{position:absolute;bottom:7px;right:12px;width:14px;height:11px;border-radius:3px;background:#D97706}
-  .shelf-plant::before{content:"";position:absolute;bottom:10px;left:0;width:14px;height:12px;border-radius:50%;background:#22C55E}
+  /* 4 PC Quick Companion Buttons */
+  .comp-actions{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+  .comp-btn{border:1px solid transparent;background:rgba(255,255,255,.05);color:rgba(255,255,255,.72);border-radius:9px;padding:6px 4px;font-size:10.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:all .16s}
+  .comp-btn.act-amber{background:rgba(245,158,11,.24);border-color:rgba(251,191,36,.42);color:#FDE68A}
+  .comp-btn.act-sky{background:rgba(14,165,233,.24);border-color:rgba(56,189,248,.42);color:#BAE6FD}
+  .comp-btn.act-green{background:rgba(16,185,129,.24);border-color:rgba(52,211,153,.42);color:#A7F3D0}
 
-  .pendant-cord{position:absolute;top:20px;left:50%;width:2px;height:20px;background:#0B0D12;transform:translateX(-50%);z-index:2}
-  .pendant-shade{position:absolute;top:38px;left:50%;width:32px;height:13px;background:#F59E0B;clip-path:polygon(20% 0%,80% 0%,100% 100%,0% 100%);transform:translateX(-50%);z-index:3}
-  .lamp-cone{position:absolute;top:48px;left:50%;width:210px;height:160px;transform:translateX(-50%);background:radial-gradient(ellipse at top,rgba(253,224,71,.22) 0%,transparent 72%);pointer-events:none;z-index:1}
+  /* XP Bar + 3-Way Spring Module Switcher */
+  .xp-row{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-top:8px}
+  .xp-lvl{font-size:11px;font-weight:800;color:#F59E0B}
+  .xp-track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+  .xp-fill{height:100%;border-radius:99px;background:#F59E0B;transition:width .3s ease}
 
-  .floor-trim{position:absolute;left:0;right:0;top:65.5%;height:5px;background:#3E2A1F;z-index:1}
-  .casinha-rug{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:180px;height:36px;border-radius:50%;background:#881337;border:2.5px solid #D97706;z-index:2;box-shadow:0 8px 18px rgba(0,0,0,.45)}
-  .companion-shadow{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:92px;height:16px;border-radius:50%;background:rgba(0,0,0,.48);filter:blur(2px);z-index:3}
+  .switcher{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(0,0,0,.46);padding:3px;border-radius:12px;border:1px solid var(--line);margin-top:8px;overflow:hidden}
+  .switch-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc(33.333% - 2px);border-radius:9px;border:1px solid;transition:transform 340ms cubic-bezier(.22,1.18,.36,1),background .3s,border-color .3s,box-shadow .3s;pointer-events:none}
+  .switch-btn{position:relative;z-index:1;background:transparent;border:none;padding:6px 4px;font-size:11px;font-weight:800;color:rgba(255,255,255,.55);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:color .2s}
 
-  /* Speech Bubble */
-  .speech-bubble{position:absolute;top:29px;left:50%;transform:translateX(-50%);max-width:86%;background:rgba(14,16,22,.92);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:7px 12px;font-size:12px;font-weight:600;color:#F8FAFC;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4);z-index:6;backdrop-filter:blur(8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Greeting & Input Pill (HomeView parity) */
+  .greet-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;padding:0 2px}
+  .greet-title{font-size:21px;font-weight:800;color:#fff;letter-spacing:-.02em;line-height:1.15}
+  .mod-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;border:1px solid;font-size:10.5px;font-weight:700;margin-top:4px}
+  .greet-sub{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.35}
 
-  /* Animated Companion Sprite */
-  .companion-btn{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:148px;height:148px;border:none;background:transparent;padding:0;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center}
-  .companion-img{width:142px;height:142px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));animation:idleFloat 3.2s ease-in-out infinite;user-select:none;-webkit-user-drag:none}
-  .companion-img.is-sleeping{animation:sleepBreathe 3.8s ease-in-out infinite}
-  .companion-img.is-startled{animation:startledJump .45s cubic-bezier(.22,1,.36,1)}
-  .zzz-float{position:absolute;top:8px;right:8px;font-size:14px;font-weight:800;color:#E0E7FF;display:none;animation:zzzUp 2.2s ease-in-out infinite}
-  .zzz-float.show{display:block}
-  .sparkle-burst{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-size:16px;opacity:0;pointer-events:none;z-index:7}
-  .sparkle-burst.pop{animation:sparkPop .55s ease-out}
+  .pill-form{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 6px 5px 14px;display:flex;align-items:center;gap:6px;margin-bottom:10px;transition:border-color .18s}
+  .pill-form:focus-within{border-color:rgba(126,232,35,.48)}
+  .pill-inp{flex:1;min-width:0;background:transparent;border:none;color:#fff;font-size:13px;outline:none}
+  .pill-inp::placeholder{color:rgba(255,255,255,.4)}
+  .circle-btn{width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:13px}
+  .mic-btn{background:#7EE823;color:#000;font-weight:900;box-shadow:0 0 12px rgba(126,232,35,.42)}
+  .mic-btn.rec{background:#EF4444;color:#fff;box-shadow:0 0 14px rgba(239,68,68,.55)}
 
-  /* Mood Controls */
-  .pose-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:9px 10px;background:#13161C;border-top:1px solid var(--line)}
-  .pose-btn{background:var(--card2);border:1px solid var(--line);color:rgba(255,255,255,.82);border-radius:10px;padding:7px 4px;font-size:11.5px;font-weight:700;cursor:pointer}
-  .pose-btn.active{background:rgba(126,232,35,.15);border-color:rgba(126,232,35,.45);color:#A8F85B}
+  /* Interactive 2D Scenario Stage (Hogwarts / Westeros) */
+  .stage-card{background:var(--card);border:1px solid rgba(255,255,255,.1);border-radius:18px;overflow:hidden;margin-bottom:10px}
+  .stage-wrap{position:relative;height:152px;width:100%;overflow:hidden}
+  #sceneCanvas{width:100%;height:100%;display:block}
+  .stage-badge-top{position:absolute;top:9px;left:10px;z-index:4;background:rgba(11,15,25,.78);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);border-radius:99px;padding:3px 9px;font-size:10.5px;font-weight:800;color:#F8FAFC}
+  .stage-widget-link{position:absolute;top:9px;right:10px;z-index:4;background:rgba(11,15,25,.82);border:1px solid rgba(126,232,35,.38);border-radius:99px;padding:3px 9px;font-size:10px;font-weight:800;color:#A8F85B;cursor:pointer}
+  .stage-char-btn{position:absolute;bottom:8px;left:22px;z-index:5;background:transparent;border:none;cursor:pointer;padding:0;transition:left .8s ease}
+  .stage-bubble{position:absolute;bottom:56px;left:94px;z-index:6;max-width:calc(100% - 106px);background:rgba(255,255,255,.95);color:#0B0D11;border-radius:12px;padding:5px 10px;font-size:11px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .scene-strip{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#12151B;border-top:1px solid var(--line);scrollbar-width:none}
+  .scene-strip::-webkit-scrollbar{display:none}
+  .sc-chip{flex-shrink:0;border:1px solid var(--line);background:var(--card2);color:rgba(255,255,255,.78);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer}
+  .sc-chip.act{background:rgba(126,232,35,.16);border-color:rgba(126,232,35,.5);color:#A8F85B}
 
-  /* Command & Quick Actions */
-  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px}
-  .card-title{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-  .form-row{display:flex;gap:7px}
-  .inp{flex:1;min-width:0;background:#101217;border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:10px 12px;color:#fff;font-size:13px;outline:none}
-  .inp:focus{border-color:var(--green)}
-  .btn-go{background:var(--green);color:#0E1013;border:none;border-radius:12px;padding:0 15px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+  /* Grid Mini Chat + Media Card */
+  .dual-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  @media(max-width:360px){.dual-grid{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px;position:relative;min-width:0}
+  .panel-hdr{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;display:flex;align-items:center;justify-content:space-between}
+  .mini-chat-log{height:106px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+  .msg-row{display:flex}
+  .msg-row.u{justify-content:flex-end}
+  .msg-bbl{max-width:90%;padding:6px 9px;border-radius:13px;font-size:11.5px;line-height:1.35;word-break:break-word}
+  .msg-row.u .msg-bbl{background:#354422;color:#fff;border-bottom-right-radius:3px}
+  .msg-row.a .msg-bbl{background:#22252C;color:rgba(255,255,255,.92);border-bottom-left-radius:3px}
+  .expand-mini{width:24px;height:24px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:11px;cursor:pointer}
 
-  .shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-  .sc-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:#fff;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;transition:transform .14s,border-color .14s}
-  .sc-card:active{transform:scale(.98)}
-  .sc-card--highlight{background:linear-gradient(135deg,#1D2818,#161E14);border-color:rgba(126,232,35,.35)}
-  .sc-ico{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
-  .sc-card--highlight .sc-ico{background:rgba(126,232,35,.2)}
-  .sc-lbl{font-size:12.5px;font-weight:700;line-height:1.2}
-  .sc-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .media-title{font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .media-artist{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .media-pill{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.07);font-size:10.5px;font-weight:700;color:#CBD5E1}
+  .vol-bar{margin-top:10px;height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+  .vol-fill{height:100%;background:linear-gradient(90deg,#7EE823,#38BDF8);border-radius:99px}
 
-  .task-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--card2);margin-bottom:6px}
-  .task-row:last-child{margin-bottom:0}
+  /* Module Dashboard Cards */
+  .dash-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px}
+  .dash-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:#fff}
+  .dash-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .dash-ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;border:1px solid rgba(255,255,255,.12)}
+  .dash-val{font-size:16px;font-weight:800;line-height:1.1}
+  .dash-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-cta{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:11px;font-weight:700;text-decoration:none;border:none;cursor:pointer;white-space:nowrap}
+
+  /* Lists & Tab Views */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  .row-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:12px;background:var(--card2);margin-bottom:6px}
+  .row-item:last-child{margin-bottom:0}
   .chk{width:21px;height:21px;border-radius:7px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#0E1013;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
   .chk.done{background:var(--green);border-color:var(--green)}
-  .t-txt{font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-ttl{flex:1;min-width:0;font-size:13px;font-weight:600}
+  .row-ttl.done{text-decoration:line-through;color:var(--muted)}
+  .row-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .form-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  .inp{flex:1;min-width:85px;background:#101217;border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:9px 11px;color:#fff;font-size:13px;outline:none}
+  .btn-go{background:var(--green);color:#0E1013;border:none;border-radius:11px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer}
 
-  /* Modal Scriptable iPhone */
-  .modal-bg{position:fixed;inset:0;z-index:50;background:rgba(6,8,12,.84);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;padding:12px}
+  /* Bottom Nav matching PC Sidebar sections */
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(17,19,23,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px 6px calc(7px + env(safe-area-inset-bottom));z-index:30}
+  .bnav-btn{background:transparent;border:none;color:var(--muted);font-size:11px;font-weight:700;padding:7px 9px;border-radius:10px;cursor:pointer}
+  .bnav-btn.act{background:rgba(255,255,255,.12);color:#fff}
+
+  /* Modal Widget Scriptable */
+  .modal-bg{position:fixed;inset:0;z-index:50;background:rgba(6,8,12,.85);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;padding:12px}
   .modal-bg.open{display:flex}
-  .modal{width:100%;max-width:460px;max-height:90vh;overflow-y:auto;background:#161922;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .modal{width:100%;max-width:470px;max-height:90vh;overflow-y:auto;background:#161922;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:15px}
   .modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .modal-hdr h2{font-size:16px;font-weight:800}
-  .close-btn{width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:16px;cursor:pointer}
-  .step-box{background:#1D222D;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.5;color:#E2E8F0}
+  .close-btn{width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:15px;cursor:pointer}
+  .step-box{background:#1D222D;border-radius:13px;padding:10px 12px;margin-bottom:10px;font-size:12px;line-height:1.5;color:#E2E8F0}
   .step-box b{color:#A8F85B}
-  .opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#11141B;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px}
-  .btn-copy{width:100%;padding:13px;border:none;border-radius:14px;background:var(--green);color:#0E1013;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:8px}
-  .code-box{width:100%;height:140px;background:#0B0D12;color:#93C5FD;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:ui-monospace,monospace;font-size:11px;display:none}
+  .opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#11141B;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:8px;font-size:12px}
+  .btn-copy{width:100%;padding:12px;border:none;border-radius:13px;background:var(--green);color:#0E1013;font-size:13.5px;font-weight:800;cursor:pointer;margin-bottom:8px}
+  .code-box{width:100%;height:130px;background:#0B0D12;color:#93C5FD;border:1px solid var(--line);border-radius:11px;padding:10px;font-family:ui-monospace,monospace;font-size:11px;display:none}
   .code-box.show{display:block;margin-top:8px}
 
-  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(18px);opacity:0;background:#111827;border:1px solid rgba(126,232,35,.45);color:#fff;padding:9px 15px;border-radius:99px;font-size:12px;font-weight:700;z-index:60;transition:all .22s;pointer-events:none;white-space:nowrap}
+  .toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(14px);opacity:0;background:#111827;border:1px solid rgba(126,232,35,.45);color:#fff;padding:8px 14px;border-radius:99px;font-size:12px;font-weight:700;z-index:60;transition:all .22s;pointer-events:none;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  @keyframes idleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-  @keyframes sleepBreathe{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.03) translateY(-2px)}}
-  @keyframes startledJump{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-22px) scale(1.08)}100%{transform:translateY(0) scale(1)}}
-  @keyframes twinkle{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}}
-  @keyframes zzzUp{0%{opacity:0;transform:translateY(6px)}50%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
-  @keyframes sparkPop{0%{opacity:1;transform:translateX(-50%) scale(.7)}100%{opacity:0;transform:translateX(-50%) translateY(-22px) scale(1.25)}}
+  /* Exact PC Drakars SVG CSS animations */
+  @keyframes waveSweep{0%{transform:translateX(-115%) skewX(-14deg);opacity:0}25%{opacity:1}100%{transform:translateX(125%) skewX(-14deg);opacity:0}}
+  @keyframes drakarsBlink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+  .drakars-eye-blink{transform-box:fill-box;transform-origin:center;animation:drakarsBlink 4.5s infinite}
+  @keyframes sortingHatHop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-2.5px) rotate(4deg)}}
+  .sorting-hat-hop{transform-box:fill-box;transform-origin:center bottom;animation:sortingHatHop .62s ease-in-out infinite}
+  @keyframes daenerysBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  .daenerys-bob{animation:daenerysBob .5s ease-in-out infinite}
+  @keyframes companionCoffeeSip{0%,100%{transform:rotate(0deg)}45%{transform:translateY(-2px) rotate(-3.5deg)}}
+  .companion-coffee-sip{transform-box:fill-box;transform-origin:center bottom;animation:companionCoffeeSip 2.6s ease-in-out infinite}
+  @keyframes companionDragonPlay{0%,100%{transform:rotate(-1.5deg)}50%{transform:translateY(-3px) rotate(2.5deg)}}
+  .companion-dragon-play{transform-box:fill-box;transform-origin:center bottom;animation:companionDragonPlay 2.2s ease-in-out infinite}
+  @keyframes avatarMagicPulse{0%,100%{transform:scale(1)}50%{transform:translateY(-3px) scale(1.06)}}
+  .avatar-magic-pulse{transform-box:fill-box;transform-origin:center;animation:avatarMagicPulse 1.4s ease-in-out infinite}
+  @keyframes sleepBreathe{0%,100%{transform:scaleY(1)}50%{transform:translateY(1px) scaleY(.96)}}
+  .avatar-sleep-breathe{transform-box:fill-box;transform-origin:center bottom;animation:sleepBreathe 2.6s ease-in-out infinite}
+  @keyframes avatarStartledJump{0%{transform:translateY(0)}30%{transform:translateY(-8px) scale(1.06)}65%{transform:translateY(-2px) rotate(-5deg)}100%{transform:translateY(0)}}
+  .avatar-startled-jump{transform-box:fill-box;transform-origin:center bottom;animation:avatarStartledJump .55s cubic-bezier(.22,1.3,.36,1) both}
+  @keyframes dragonWingFlap{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
+  .dragon-wing-l{transform-box:fill-box;transform-origin:90% 80%;animation:dragonWingFlap .42s ease-in-out infinite}
+  .dragon-wing-r{transform-box:fill-box;transform-origin:10% 80%;animation:dragonWingFlap .42s ease-in-out infinite reverse}
+  @keyframes coffeeSteamRise{0%{opacity:0;transform:translateY(3px)}45%{opacity:.85}100%{opacity:0;transform:translateY(-5px)}}
+  .coffee-steam{animation:coffeeSteamRise 1.6s ease-in-out infinite}
+  @keyframes sortingSparkle{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+  .sorting-sparkle{transform-box:fill-box;transform-origin:center;animation:sortingSparkle 1.8s ease-in-out infinite}
+  @keyframes sleepZzzFloat{0%{opacity:0;transform:translate(0,4px)}40%{opacity:.95}100%{opacity:0;transform:translate(4px,-7px)}}
+  .sleep-zzz{animation:sleepZzzFloat 2.1s ease-out infinite}
 </style>
 </head>
 <body>
-  <div class="top-bar">
-    <div class="brand">
-      <img src="./icon.svg" alt="Drakars" />
-      <span>Assistente</span>
-      <span class="dot off" id="pcDot"></span>
-    </div>
-    <div class="top-actions">
-      <button class="pill-btn" onclick="sync()" title="Sincronizar">↻</button>
-      <a class="pill-btn" id="hubTopLink" href="./index.html">← Hub</a>
-    </div>
+  <div class="ambient-wash" id="ambientWash"></div>
+  <div class="wave-sweep" id="waveSweep"></div>
+
+  <div class="app-shell">
+    <!-- Header PC Sidebar -->
+    <header class="pc-header">
+      <div class="pc-header-wash" id="sidebarWash"></div>
+      <div class="pc-top-row">
+        <div class="avatar-identity">
+          <div class="avatar-box" id="headerAvatarBox" onclick="pokeCompanion()" title="Tocar no assistente"></div>
+          <div style="min-width:0">
+            <div class="asst-title" id="asstName">Drakars</div>
+            <div class="status-line">
+              <span class="status-dot off" id="pcDot"></span>
+              <span id="statusText">Sincronizando</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-btns">
+          <button class="ico-pill widget-cta" onclick="openWidgetModal()">🏠 Widget iPhone</button>
+          <button class="ico-pill" onclick="sync()" title="Sincronizar">↻</button>
+          <a class="ico-pill" id="hubTopLink" href="./index.html">Hub</a>
+        </div>
+      </div>
+
+      <div class="sidebar-bubble" id="sidebarBubble" style="display:none"></div>
+
+      <!-- 4 Acoes do Companion identicas ao Sidebar PC -->
+      <div class="comp-actions" id="compActions">
+        <button class="comp-btn" id="actSpecial" onclick="triggerActivity('special')">🔥 Drogon</button>
+        <button class="comp-btn" id="actCoffee" onclick="triggerActivity('coffee')">☕ Café</button>
+        <button class="comp-btn" id="actNap" onclick="triggerActivity('sleep')">🌙 Soneca</button>
+        <button class="comp-btn" id="actPatrol" onclick="triggerActivity('patrol')">👣 Andar</button>
+      </div>
+
+      <div class="xp-row">
+        <span class="xp-lvl" id="lvlBadge">Nv1</span>
+        <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:20%"></div></div>
+      </div>
+
+      <!-- 3-Way Animated Spring Switcher identico ao Sidebar PC -->
+      <div class="switcher">
+        <div class="switch-ind" id="switchInd"></div>
+        <button class="switch-btn" id="sw-work" onclick="setMode('work')">💼 CDHU</button>
+        <button class="switch-btn" id="sw-home" onclick="setMode('home')">🏠 Home</button>
+        <button class="switch-btn" id="sw-dev" onclick="setMode('dev')">🚀 Dev</button>
+      </div>
+    </header>
+
+    <main id="mainView"></main>
   </div>
 
-  <div class="pet-switch" role="tablist" aria-label="Escolher mascote">
-    <button class="pet-tab active" id="tab-dany" onclick="selectPet('dany')">🐉 Daenerys</button>
-    <button class="pet-tab" id="tab-hat" onclick="selectPet('hat')">🧙‍♂️ Chapéu Seletor</button>
-  </div>
+  <nav class="bottom-nav" id="bottomNav"></nav>
 
-  <!-- Casinha Interativa -->
-  <section class="casinha-card" aria-label="Casinha do assistente">
-    <div class="casinha-stage period-afternoon" id="casinhaStage">
-      <div class="roof-eaves">
-        <span id="casinhaTitle">🏠 Casinha da Dany</span>
-        <span id="casinhaPeriod">Tarde</span>
-      </div>
-
-      <div class="room-window" aria-hidden="true">
-        <div class="celestial"></div>
-        <span class="star-dot s1"></span>
-        <span class="star-dot s2"></span>
-        <span class="star-dot s3"></span>
-        <div class="win-cross-v"></div>
-        <div class="win-cross-h"></div>
-      </div>
-
-      <div class="shelf" aria-hidden="true">
-        <div class="shelf-book1"></div>
-        <div class="shelf-book2"></div>
-        <div class="shelf-plant"></div>
-      </div>
-
-      <div class="pendant-cord" aria-hidden="true"></div>
-      <div class="pendant-shade" aria-hidden="true"></div>
-      <div class="lamp-cone" aria-hidden="true"></div>
-      <div class="floor-trim" aria-hidden="true"></div>
-      <div class="casinha-rug" aria-hidden="true"></div>
-      <div class="companion-shadow" aria-hidden="true"></div>
-
-      <div class="speech-bubble" id="speechBubble">Tocando na casinha...</div>
-      <div class="sparkle-burst" id="sparkleBurst">✨</div>
-
-      <button class="companion-btn" id="companionBtn" onclick="pokeCompanion()" aria-label="Tocar no mascote">
-        <span class="zzz-float" id="zzzFloat">z Z</span>
-        <img class="companion-img" id="companionImg" src="./assets/companions/dany-dragon.png" alt="Mascote Drakars" />
-      </button>
-    </div>
-
-    <div class="pose-bar" id="poseBar">
-      <button class="pose-btn" data-pose="auto" onclick="setPose('auto')">⚡ Auto</button>
-      <button class="pose-btn" data-pose="coffee" onclick="setPose('coffee')">☕ Café</button>
-      <button class="pose-btn" data-pose="dragon" onclick="setPose('dragon')">🔥 Ação</button>
-      <button class="pose-btn" data-pose="sleep" onclick="setPose('sleep')">😴 Dormir</button>
-    </div>
-  </section>
-
-  <!-- Falar com o Drakars -->
-  <div class="card">
-    <div class="card-title">
-      <span>Falar com o Drakars</span>
-      <span id="lvlBadge" style="color:#9AF549">Nv 1</span>
-    </div>
-    <form class="form-row" onsubmit="sendCmd(event)">
-      <input class="inp" id="cmdInp" placeholder="Ex: criar tarefa revisar obra..." />
-      <button class="btn-go" type="submit">Enviar</button>
-    </form>
-  </div>
-
-  <!-- Atalhos rapidos -->
-  <div class="shortcuts">
-    <button type="button" class="sc-card sc-card--highlight" onclick="openWidgetModal()">
-      <span class="sc-ico">🏠</span>
-      <div>
-        <div class="sc-lbl">Casinha no iPhone</div>
-        <div class="sc-sub">Colocar Widget na Tela</div>
-      </div>
-    </button>
-
-    <a class="sc-card" id="linkHub" href="./index.html">
-      <span class="sc-ico">📋</span>
-      <div>
-        <div class="sc-lbl">Hub Completo</div>
-        <div class="sc-sub">CDHU, Home e Dev</div>
-      </div>
-    </a>
-
-    <a class="sc-card" id="linkGasto" href="./gasto.html">
-      <span class="sc-ico">💸</span>
-      <div>
-        <div class="sc-lbl">Lançar Gasto</div>
-        <div class="sc-sub">Nós no Azul</div>
-      </div>
-    </a>
-
-    <a class="sc-card" id="linkFinance" href="./financeiro.html">
-      <span class="sc-ico">📊</span>
-      <div>
-        <div class="sc-lbl">Espelho Azul</div>
-        <div class="sc-sub">Saldo e Cartões</div>
-      </div>
-    </a>
-  </div>
-
-  <!-- Tarefas rapidas -->
-  <div class="card">
-    <div class="card-title">
-      <span>Tarefas Pendentes</span>
-      <span id="pendCount">0</span>
-    </div>
-    <form class="form-row" onsubmit="addQuickTask(event)" style="margin-bottom:9px">
-      <select class="inp" id="taskWs" style="flex:0 0 88px;padding:10px 8px">
-        <option value="work">CDHU</option>
-        <option value="home">Casa</option>
-        <option value="dev">Dev</option>
-      </select>
-      <input class="inp" id="quickTaskInp" placeholder="Nova tarefa rápida..." />
-      <button class="btn-go" type="submit">+</button>
-    </form>
-    <div id="tasksBox">
-      <div style="font-size:12px;color:var(--muted)">Conecte via QR Code para sincronizar suas tarefas.</div>
-    </div>
-  </div>
-
-  <!-- Modal Instalar Widget Casinha -->
+  <!-- Modal Widget iPhone -->
   <div class="modal-bg" id="widgetModal" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
       <div class="modal-hdr">
-        <h2 id="wmTitle">🏠 Colocar a Casinha no iPhone</h2>
+        <h2 id="wmTitle">🏠 Widget 2D no iPhone</h2>
         <button class="close-btn" onclick="closeWidgetModal()" aria-label="Fechar">✕</button>
       </div>
 
       <div class="step-box">
-        <b>1.</b> Baixe o app gratuito <b>Scriptable</b> na App Store.<br />
-        <b>2.</b> Toque no botão verde abaixo para copiar o script pronto e cole em um novo script chamado <b>Casinha Drakars</b>.<br />
-        <b>3.</b> Segure na Tela Inicial do iPhone → <b>+</b> → escolha <b>Scriptable</b> (Pequeno ou Médio) → toque no widget e selecione <b>Casinha Drakars</b>. Ao tocar no widget, ele abre direto aqui!
+        <b>1.</b> Abra o app <b>Scriptable</b> no iPhone (script <b>Casinha Drakars</b>).<br />
+        <b>2.</b> Escolha o boneco e o cenário 2D abaixo (no modo Automático ele gira pelos lugares de Hogwarts / Westeros ao longo do dia).<br />
+        <b>3.</b> Toque em <b>Copiar Script Pronto</b>, cole no Scriptable e aperte ▶.
       </div>
 
       <div class="opt-row">
-        <span>Mascote do Widget:</span>
-        <select id="wmPet" class="inp" style="flex:0 0 155px;padding:7px 10px">
-          <option value="dany">🐉 Daenerys</option>
+        <span>Mascote 2D:</span>
+        <select id="wmPet" class="inp" style="flex:0 0 175px;padding:7px 9px" onchange="populateSceneSelect()">
           <option value="hat">🧙‍♂️ Chapéu Seletor</option>
+          <option value="dany">🐉 Daenerys</option>
         </select>
       </div>
 
+      <div class="opt-row">
+        <span>Cenário do Widget:</span>
+        <select id="wmScene" class="inp" style="flex:0 0 175px;padding:7px 9px"></select>
+      </div>
+
       <label class="opt-row" style="cursor:pointer">
-        <span>Incluir minhas tarefas da nuvem no widget</span>
+        <span>Incluir minhas tarefas da nuvem</span>
         <input type="checkbox" id="wmIncludeCreds" checked />
       </label>
 
       <button class="btn-copy" onclick="copyWidgetScript()">📋 Copiar Script Pronto da Casinha</button>
-      <button class="pill-btn" style="width:100%;justify-content:center;padding:9px" onclick="toggleManualCode()">Mostrar / Selecionar código manualmente</button>
+      <button class="ico-pill" style="width:100%;justify-content:center;padding:9px" onclick="toggleManualCode()">Mostrar / Selecionar código manualmente</button>
       <textarea class="code-box" id="manualCodeBox" readonly></textarea>
     </div>
   </div>
@@ -307,14 +283,104 @@
 
 <script>
 const CFG_KEY="drakars_cloud_cfg", COOKIE_CFG_KEY="drakars_cloud_cfg_v1", IDB_NAME="drakars_persist_db", CACHE_CFG_NAME="drakars-persist-cfg-v1";
-const DATA_KEY="drakars_cloud_data", PET_KEY="drakars_mob_pet";
+const DATA_KEY="drakars_cloud_data", MOD_KEY="drakars_mob_mod", SCENE_KEY="drakars_mob_scene";
+const BANK_COLORS={nubank:"#820AD1",itau:"#EC7000",bradesco:"#CC092F",santander:"#EC0000",bb:"#FFCC00",caixa:"#005CA9",inter:"#FF7A00",c6:"#27272A",btg:"#001E62",xp:"#FFD000",mercadopago:"#009EE3",picpay:"#21C25E",pagbank:"#00A868",sicredi:"#3FA110",sicoob:"#003641",wise:"#9FE870",nomad:"#C9A227"};
 
-let cfg=null, data=null, pet="dany", pose="auto", startledTimer=null, customBubble=null;
+const THEMES = {
+  work: {
+    label: "Trabalho CDHU",
+    badge: "💼 Trabalho CDHU",
+    sub: "Sistemas CDHU & produtividade • Boneco 2D",
+    primary: "#7EE823",
+    secondary: "#10B981",
+    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(126,232,35,.16), rgba(16,185,129,.05) 48%, transparent 74%)",
+    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(126,232,35,.16), transparent 68%)",
+    wave: "linear-gradient(110deg, transparent 0%, rgba(126,232,35,.26) 45%, rgba(16,185,129,.16) 55%, transparent 100%)",
+    indBg: "linear-gradient(135deg,#253816,#182C18)",
+    indBorder: "rgba(126,232,35,.50)",
+    indGlow: "0 0 12px rgba(126,232,35,.24)",
+    activeText: "#9AF549",
+    badgeBg: "background:#233217;border-color:rgba(126,232,35,.35);color:#9AF549",
+  },
+  home: {
+    label: "Modo Home",
+    badge: "🏠 Home • Casal",
+    sub: "Finanças do casal, agenda pessoal e Hogwarts 2D",
+    primary: "#FB7185",
+    secondary: "#F59E0B",
+    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(251,113,133,.19), rgba(245,158,11,.05) 48%, transparent 74%)",
+    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(251,113,133,.18), transparent 68%)",
+    wave: "linear-gradient(110deg, transparent 0%, rgba(251,113,133,.28) 45%, rgba(245,158,11,.18) 55%, transparent 100%)",
+    indBg: "linear-gradient(135deg,#3E192D,#311B22)",
+    indBorder: "rgba(251,113,133,.55)",
+    indGlow: "0 0 12px rgba(251,113,133,.28)",
+    activeText: "#FDA4AF",
+    badgeBg: "background:#351A2A;border-color:rgba(251,113,133,.35);color:#FDA4AF",
+  },
+  dev: {
+    label: "Dev Studio",
+    badge: "🚀 Dev Studio • Sites & Leads",
+    sub: "Ideias de Reels, portfólio de sites e captação",
+    primary: "#A855F7",
+    secondary: "#38BDF8",
+    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(168,85,247,.22), rgba(56,189,248,.07) 48%, transparent 74%)",
+    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(168,85,247,.22), transparent 68%)",
+    wave: "linear-gradient(110deg, transparent 0%, rgba(168,85,247,.30) 45%, rgba(56,189,248,.22) 55%, transparent 100%)",
+    indBg: "linear-gradient(135deg,#321952,#1A284A)",
+    indBorder: "rgba(168,85,247,.60)",
+    indGlow: "0 0 14px rgba(168,85,247,.34)",
+    activeText: "#D8B4FE",
+    badgeBg: "background:#2A1842;border-color:rgba(168,85,247,.40);color:#D8B4FE",
+  }
+};
+
+const SCENES_HP = [
+  { id: "station", label: "🚂 Estação 9¾" },
+  { id: "quidditch", label: "🧹 Quadribol" },
+  { id: "classroom", label: "🧪 Sala de Aula" },
+  { id: "myrtle", label: "👻 Murta Que Geme" },
+  { id: "greathall", label: "🕯️ Salão Principal" },
+  { id: "commonroom", label: "🔥 Sala Comunal" },
+];
+const SCENES_DANY = [
+  { id: "dragonstone", label: "🐉 Pedra do Dragão" },
+  { id: "cliffs", label: "🌅 Penhascos" },
+  { id: "warroom", label: "🗺️ Mesa Estratégia" },
+  { id: "chambers", label: "🕯️ Aposentos" },
+];
+
+const WORK_QUOTES = {
+  dragon: ["Bom garoto, Drogon!", "Sem fogo no PC, Drogon!", "Hora do carinho!"],
+  coffee: ["Pausa pro cafezinho!", "Café quentinho, Chefe!", "Mais energia pra TI!"],
+  sleep: ["Zzz... sonhando com dragões...", "Só um cochilinho..."],
+  patrol: ["Bebe água, Chefe!", "Tudo sob controle!", "De olho nos chamados!"],
+  poke: ["Hã?! Opa, foco total!", "Pronta pra ajudar na CDHU!", "Oi Gustavo!"],
+};
+const HAT_QUOTES = {
+  spell: ["Lumos! Ideia brilhante!", "Hmm... muita ambição!", "Magia nos projetos!"],
+  coffee: ["Chá flutuante!", "Cafezinho mágico!", "Energia bruxa!"],
+  sleep: ["Zzz... Hogwarts dormindo...", "Só um cochilinho..."],
+  patrol: ["Bebe água, Chefe!", "Qual casa hoje?", "De olho nas metas!"],
+  poke: ["Grifinória na produtividade!", "Não me aperte, humano!", "Expresso 9¾ esperando!"],
+};
+
+let cfg=null, data=null, mode="work", subTab="home", activity="patrol", reaction="idle";
+let currentScene="station", customBubble="", startledTimer=null, localMsgs=[];
 
 function getParam(k){ return new URLSearchParams(location.search).get(k); }
-pet = (getParam("pet") === "hat" || localStorage.getItem(PET_KEY) === "hat") ? "hat" : "dany";
-if (getParam("pet")) localStorage.setItem(PET_KEY, pet);
+const pPet = getParam("pet"), pScene = getParam("scene");
+if (pPet === "dany") mode = "work";
+else if (pPet === "hat") mode = localStorage.getItem(MOD_KEY) === "dev" ? "dev" : "home";
+else mode = localStorage.getItem(MOD_KEY) || "work";
+if (pScene && [...SCENES_HP, ...SCENES_DANY].some(s => s.id === pScene)) {
+  currentScene = pScene;
+} else {
+  currentScene = localStorage.getItem(SCENE_KEY) || (mode === "work" ? "dragonstone" : "station");
+}
 
+function getPetForMode(m){ return m === "work" ? "dany" : "hat"; }
+
+// ---------------- Config persistence (identical to index.html) ----------------
 function saveCookieCfg(next){
   try{ document.cookie=COOKIE_CFG_KEY+"="+encodeURIComponent(JSON.stringify(next))+"; max-age=31536000; path=/; SameSite=Lax"; }catch{}
 }
@@ -351,9 +417,8 @@ function ensureHashHasCreds(next){
     try{ history.replaceState(null,"",location.pathname+location.search+"#gist="+encodeURIComponent(next.gistId)+"&token="+encodeURIComponent(next.token)); }catch{}
   }
   const hash="#gist="+encodeURIComponent(next.gistId)+"&token="+encodeURIComponent(next.token);
-  ["hubTopLink","linkHub","linkGasto","linkFinance"].forEach(id=>{
-    const a=document.getElementById(id);
-    if(a) a.setAttribute("href", a.getAttribute("href").split("#")[0]+hash);
+  document.querySelectorAll("a[data-keep-hash]").forEach(a=>{
+    a.setAttribute("href", a.getAttribute("href").split("#")[0]+hash);
   });
 }
 function readConfig(){
@@ -444,8 +509,8 @@ async function sync(){
   renderAll();
 }
 async function pushOp(type, payload, mutateLocal){
-  if(!cfg || !data){ showToast("Conecte via Hub primeiro (QR Code)"); return; }
-  const fresh=(await fetchGist().catch(()=>null)) || data;
+  if(!cfg){ showToast("Conecte via Hub (QR Code) primeiro"); return; }
+  const fresh=(await fetchGist().catch(()=>null)) || data || { tasks:[], calendarEvents:[], shoppingList:[], leads:[], reels:[] };
   mutateLocal(fresh);
   fresh.pendingMobileOps=Array.isArray(fresh.pendingMobileOps)?fresh.pendingMobileOps:[];
   fresh.pendingMobileOps.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,7),type,payload,createdAt:Date.now()});
@@ -455,141 +520,717 @@ async function pushOp(type, payload, mutateLocal){
   try{ await patchGist(fresh); }catch{ showToast("Salvo localmente; aguardando rede."); }
 }
 
-function getPeriodInfo(){
-  const h=new Date().getHours();
-  if(h>=6 && h<12) return {cls:"period-morning",label:"Manhã",pose:"coffee"};
-  if(h>=12 && h<18) return {cls:"period-afternoon",label:"Tarde",pose:"dragon"};
-  if(h>=18 && h<22) return {cls:"period-evening",label:"Noite",pose:"walk"};
-  return {cls:"period-night",label:"Madrugada",pose:"sleep"};
+// ---------------- Exact PC 2D SVG Renderer (DrakarsAvatar.tsx) ----------------
+function renderCompanionSvg(size, wsMode, act, react, uid) {
+  const isHat = wsMode === "home" || wsMode === "dev";
+  const isDev = wsMode === "dev";
+  const isAsleep = act === "sleep" && react === "idle";
+  const startled = react === "startled";
+  const svgW = Math.round(size * 1.14);
+  const svgH = size;
+
+  const motionCls = startled
+    ? "avatar-startled-jump"
+    : isAsleep
+      ? "avatar-sleep-breathe"
+      : act === "coffee"
+        ? "companion-coffee-sip"
+        : act === "dragon"
+          ? "companion-dragon-play"
+          : act === "spell"
+            ? "avatar-magic-pulse"
+            : isHat
+              ? "sorting-hat-hop"
+              : "daenerys-bob";
+
+  if (isHat) {
+    const glowColor = isDev ? "#C084FC" : "#F59E0B";
+    const ribbonPrimary = isDev ? "#7C3AED" : "#BE123C";
+    const ribbonTrim = isDev ? "#38BDF8" : "#FBBF24";
+    const cone = isAsleep
+      ? "M21 63L26 39C28 31 38 28 53 31C58 32 62 36 58 41C55 44 50 42 49 47L59 63C49 65.5 31 65.5 21 63Z"
+      : "M21 63L26 36C27 25 35 15 46 9C52 6 58 8 55 15C53 19 48 22 50 29L59 63C49 65.5 31 65.5 21 63Z";
+    const brows = startled
+      ? `<path d="M27 33.5Q32.5 29 38 34" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/><path d="M53 33.5Q47.5 29 42 34" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/>`
+      : `<path d="M27.5 36.5C32 38.8 35.5 40.5 39 39" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/><path d="M52.5 36.5C48 38.8 44.5 40.5 41 39" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/>`;
+    const eyes = isAsleep
+      ? `<g stroke="#1E0E04" stroke-width="2.1" stroke-linecap="round"><path d="M30 43Q33.5 45.5 37 43"/><path d="M43 43Q46.5 45.5 50 43"/></g>`
+      : startled
+        ? `<g><circle cx="33.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="46.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="33.5" cy="41.5" r="1.5" fill="#180C04"/><circle cx="46.5" cy="41.5" r="1.5" fill="#180C04"/></g>`
+        : `<g class="drakars-eye-blink"><ellipse cx="33.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="46.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="33.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><ellipse cx="46.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><circle cx="34.1" cy="41.2" r="0.6" fill="#FFF"/><circle cx="47.1" cy="41.2" r="0.6" fill="#FFF"/></g>`;
+    const mouth = startled
+      ? `<ellipse cx="40" cy="51.5" rx="4.2" ry="4.6" fill="#1D0E05" stroke="#2E1809" stroke-width="1.2"/>`
+      : isAsleep
+        ? `<circle cx="40" cy="51" r="2.2" fill="#1D0E05"/>`
+        : `<path d="M29 49.5C34 53.5 46 53.5 51 49.5C47 56 33 56 29 49.5Z" fill="#1D0E05" stroke="#2E1809" stroke-width="1.1"/>`;
+    const prop = act === "spell" && !isAsleep
+      ? `<g><line x1="65" y1="62" x2="82" y2="38" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/><circle cx="83" cy="36" r="3" fill="${ribbonTrim}"/><path d="M74 22L75.5 25.5L79 27L75.5 28.5L74 32L72.5 28.5L69 27L72.5 25.5Z" fill="${ribbonTrim}" class="sorting-sparkle"/><path d="M84 48L85.2 50.5L87.8 51.5L85.2 52.5L84 55L82.8 52.5L80.2 51.5L82.8 50.5Z" fill="#FDE68A" class="sorting-sparkle"/></g>`
+      : act === "coffee" && !isAsleep
+        ? `<g><rect x="69" y="50" width="14" height="12" rx="3" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/><path d="M83 53C87 53 87 59 83 59" stroke="#FDE68A" stroke-width="1.8" fill="none"/><rect x="71" y="51.5" width="10" height="2.4" rx="1" fill="#78350F"/><path d="M73 46Q75 42 73 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/><path d="M78 46Q80 42 78 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/></g>`
+        : "";
+    const zzz = isAsleep ? `<g fill="#E2E8F0" font-family="sans-serif" font-weight="800" class="sleep-zzz"><text x="65" y="25" font-size="8">z</text><text x="72" y="19" font-size="10" opacity=".9">Z</text></g>` : "";
+    return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 96 84" fill="none" class="${motionCls}">
+      <defs>
+        <linearGradient id="hl${uid}" x1="18" y1="10" x2="62" y2="74" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#9C6635"/><stop offset="50%" stop-color="#663D1B"/><stop offset="100%" stop-color="#2B1608"/></linearGradient>
+        <linearGradient id="hb${uid}" x1="10" y1="64" x2="72" y2="75" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#3B210E"/><stop offset="50%" stop-color="#7A4C24"/><stop offset="100%" stop-color="#281407"/></linearGradient>
+      </defs>
+      <ellipse cx="40" cy="75" rx="26" ry="5" fill="#000" opacity=".45"/>
+      <path d="M11 66C20 58 60 58 69 66C63 74.5 17 74.5 11 66Z" fill="url(#hb${uid})" stroke="#241206" stroke-width="1.5"/>
+      <path d="M16 66.5C28 62 52 62 64 66.5" stroke="#9E6A3A" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
+      <path d="${cone}" fill="url(#hl${uid})" stroke="#241206" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M22.2 57.5C32 60 48 60 57.8 57.5L59 62C48 64.5 32 64.5 21 62Z" fill="${ribbonPrimary}"/>
+      <path d="M22 58C32 60.4 48 60.4 58 58" stroke="${ribbonTrim}" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M35 20L40 24M37 26L42 22" stroke="#D4AA7D" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>
+      <rect x="44" y="29" width="7" height="5.5" rx="1.2" transform="rotate(14 44 29)" fill="#6E4420" stroke="#3B210E" stroke-width="0.9"/>
+      ${brows}${eyes}${mouth}${prop}${zzz}
+    </svg>`;
+  }
+
+  const showDragon = act === "dragon" && !isAsleep;
+  const showCoffee = act === "coffee" && !isAsleep;
+  const leftArm = startled ? "M23 39L11 32C10 31 10.5 29 12 29.5L25 36Z" : "M23 39L16 52C15 53.5 16 55 17.5 55C18.8 55 19.6 54.3 20.5 53L26 43Z";
+  const rightArm = startled
+    ? "M45 39L57 32C58 31 57.5 29 56 29.5L43 36Z"
+    : showDragon || showCoffee
+      ? "M45 39L58 45C59.5 45.8 59.5 48 58 48.5C56.8 49 55.8 48.6 54.5 48L43 43Z"
+      : "M45 39L52 52C53 53.5 52 55 50.5 55C49.2 55 48.4 54.3 47.5 53L42 43Z";
+  const eyes = isAsleep
+    ? `<g stroke="#334155" stroke-width="1.6" stroke-linecap="round"><path d="M26.8 24Q29.2 26 31.6 24"/><path d="M36.4 24Q38.8 26 41.2 24"/></g>`
+    : startled
+      ? `<g><circle cx="29.2" cy="23.5" r="2.9" fill="#FFF" stroke="#1E293B" stroke-width=".7"/><circle cx="38.8" cy="23.5" r="2.9" fill="#FFF" stroke="#1E293B" stroke-width=".7"/><circle cx="29.2" cy="23.5" r="1.2" fill="#0F172A"/><circle cx="38.8" cy="23.5" r="1.2" fill="#0F172A"/></g>`
+      : `<g class="drakars-eye-blink"><ellipse cx="29.2" cy="23.6" rx="2.1" ry="2.4" fill="#8B5CF6"/><ellipse cx="38.8" cy="23.6" rx="2.1" ry="2.4" fill="#8B5CF6"/><circle cx="29.2" cy="23.8" r="1" fill="#1E1B4B" opacity=".65"/><circle cx="38.8" cy="23.8" r="1" fill="#1E1B4B" opacity=".65"/><circle cx="29.9" cy="22.8" r=".7" fill="#FFF"/><circle cx="39.5" cy="22.8" r=".7" fill="#FFF"/><path d="M26.8 22.1Q29.2 21 31.6 22.1" stroke="#1E293B" stroke-width="1" stroke-linecap="round"/><path d="M36.4 22.1Q38.8 21 41.2 22.1" stroke="#1E293B" stroke-width="1" stroke-linecap="round"/></g>`;
+  const prop = showDragon
+    ? `<g><path d="M68 48L59 35L69 40Z" fill="#991B1B" stroke="#450A0A" stroke-width=".9" class="dragon-wing-l"/><path d="M78 48L89 35L81 42Z" fill="#DC2626" stroke="#450A0A" stroke-width=".9" class="dragon-wing-r"/><path d="M80 61C87 62 91 57 88 53L91 51L89 55" stroke="#18181B" stroke-width="2.4" stroke-linecap="round" fill="none"/><ellipse cx="73" cy="57" rx="8" ry="6.5" fill="#18181B" stroke="#3F3F46" stroke-width=".9"/><ellipse cx="72" cy="58" rx="4.5" ry="4" fill="#7F1D1D" opacity=".85"/><path d="M67 43L64 38L69 41Z" fill="#27272A"/><path d="M75 43L78 38L77 42Z" fill="#27272A"/><ellipse cx="71" cy="46.5" rx="6.2" ry="5" fill="#18181B" stroke="#3F3F46" stroke-width=".9"/><circle cx="69" cy="46" r="1.5" fill="#F59E0B"/><circle cx="69" cy="46" r=".6" fill="#000"/><circle cx="61" cy="47" r="1.8" fill="#FB923C" class="sorting-sparkle"/></g>`
+    : showCoffee
+      ? `<g><rect x="57" y="46" width="12" height="11" rx="2.5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/><path d="M69 49C72.5 49 72.5 54 69 54" stroke="#E2E8F0" stroke-width="1.5" fill="none"/><rect x="58.5" y="47.2" width="9" height="2.2" rx="1" fill="#78350F"/><path d="M60.5 43Q62.5 39.5 60.5 36" stroke="#E2E8F0" stroke-width="1.2" stroke-linecap="round" class="coffee-steam"/><path d="M65 43Q67 39.5 65 36" stroke="#E2E8F0" stroke-width="1.2" stroke-linecap="round" class="coffee-steam"/></g>`
+      : "";
+  const zzz = isAsleep ? `<g fill="#E2E8F0" font-family="sans-serif" font-weight="800" class="sleep-zzz"><text x="58" y="22" font-size="8">z</text><text x="65" y="16" font-size="10" opacity=".9">Z</text></g>` : "";
+
+  return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 96 84" fill="none" class="${motionCls}">
+    <defs>
+      <linearGradient id="ds${uid}" x1="26" y1="14" x2="42" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFE8D6"/><stop offset="100%" stop-color="#F5CBB0"/></linearGradient>
+      <linearGradient id="dh${uid}" x1="18" y1="10" x2="48" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFF"/><stop offset="55%" stop-color="#E2E8F0"/><stop offset="100%" stop-color="#CBD5E1"/></linearGradient>
+      <linearGradient id="dc${uid}" x1="20" y1="36" x2="46" y2="66" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#1E293B"/><stop offset="100%" stop-color="#0F172A"/></linearGradient>
+    </defs>
+    <ellipse cx="34" cy="76" rx="18" ry="3.8" fill="#000" opacity=".4"/>
+    <path d="M21 37C13 46 11 60 14 70L28 67L25 38Z" fill="#991B1B"/>
+    <path d="M47 37C54 46 55 60 51 69L40 66L42 38Z" fill="#7F1D1D"/>
+    <path d="M18 20C14 29 14 44 19 52H49C54 44 54 29 50 20Z" fill="url(#dh${uid})"/>
+    <rect x="26" y="61" width="5.5" height="12" rx="2.6" fill="#0F172A"/><rect x="25" y="70" width="7.5" height="4.8" rx="2.4" fill="#020617"/>
+    <rect x="36.5" y="61" width="5.5" height="12" rx="2.6" fill="#0F172A"/><rect x="35.5" y="70" width="7.5" height="4.8" rx="2.4" fill="#020617"/>
+    <path d="${leftArm}" fill="#1E293B"/><circle cx="${startled?11.5:17.5}" cy="${startled?30.5:54}" r="2.5" fill="#FFE4D1"/>
+    <path d="M23 37C28 34.5 40 34.5 45 37L49 63C42 65 26 65 19 63L23 37Z" fill="url(#dc${uid})" stroke="#475569" stroke-width="1"/>
+    <path d="M24 38L43 52L41 55L22 41Z" fill="#CBD5E1" opacity=".88"/><path d="M27 36Q34 41 41 36" stroke="#B91C1C" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+    <circle cx="38.5" cy="48.5" r="2.6" fill="#F59E0B" stroke="#FEF3C7" stroke-width=".6"/><rect x="23.5" y="51" width="21" height="2.4" rx="1.2" fill="#94A3B8"/>
+    <path d="${rightArm}" fill="#1E293B"/><circle cx="${startled?56.5:showDragon||showCoffee?57.5:50.5}" cy="${startled?30.5:showDragon||showCoffee?47:54}" r="2.5" fill="#FFE4D1"/>
+    <rect x="31" y="31.5" width="6" height="6" rx="2.2" fill="#F5CBB0"/><circle cx="34" cy="23.5" r="11.2" fill="url(#ds${uid})"/>
+    <path d="M22.5 22C22.5 14.5 27.5 10.5 34 10.5C40.5 10.5 45.5 14.5 45.5 22C43 16.5 38.5 15 34 15C29.5 15 25 16.5 22.5 22Z" fill="url(#dh${uid})"/>
+    <path d="M23.8 18C27 14.8 31 14 34 14C37 14 41 14.8 44.2 18" stroke="#CBD5E1" stroke-width="2.1" stroke-dasharray="2.5 1.8" stroke-linecap="round"/>
+    <path d="M22.5 21C20 27 20.5 35 23 41" stroke="#F1F5F9" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M45.5 21C48 27 47.5 35 45 41" stroke="#F1F5F9" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M26.8 20.4Q29.2 19 31.8 20.3" stroke="#64748B" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M36.2 20.3Q38.8 19 41.2 20.4" stroke="#64748B" stroke-width="1.35" stroke-linecap="round"/>
+    ${eyes}
+    <circle cx="26" cy="26.5" r="1.6" fill="#FDA4AF" opacity=".48"/><circle cx="42" cy="26.5" r="1.6" fill="#FDA4AF" opacity=".48"/>
+    <path d="M31.3 28.1Q34 30 36.7 28.1" stroke="#B95C5C" stroke-width="1.3" stroke-linecap="round"/>
+    ${prop}${zzz}
+  </svg>`;
 }
 
-function selectPet(next){
-  pet=next;
-  localStorage.setItem(PET_KEY, pet);
-  customBubble = pet==="hat" ? "Hmm... deixa eu pensar na sua casa!" : "Estou por aqui, Gustavo!";
+// ---------------- 2D Canvas Scenario Backdrop Painter ----------------
+function drawStageScene(canvas, sceneId) {
+  if (!canvas) return;
+  const W = 460, H = 160;
+  canvas.width = W * 2;
+  canvas.height = H * 2;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+
+  const fRect = (x,y,w,h,c,a=1)=>{ ctx.globalAlpha=a; ctx.fillStyle=c; ctx.fillRect(x,y,w,h); ctx.globalAlpha=1; };
+  const sRect = (x,y,w,h,lw,c,a=1)=>{ ctx.globalAlpha=a; ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.strokeRect(x,y,w,h); ctx.globalAlpha=1; };
+  const fOval = (x,y,w,h,c,a=1)=>{ ctx.globalAlpha=a; ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; };
+  const sOval = (x,y,w,h,lw,c,a=1)=>{ ctx.globalAlpha=a; ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; };
+  const fPoly = (pts,c,a=1)=>{ ctx.globalAlpha=a; ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; };
+  const sLine = (x1,y1,x2,y2,lw,c,a=1)=>{ ctx.globalAlpha=a; ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.globalAlpha=1; };
+  const bricks = (base, mort, rows=6, maxW=W, maxH=112)=>{ fRect(0,0,maxW,maxH,base); const rh=maxH/rows; for(let r=0;r<rows;r++){ sLine(0,r*rh,maxW,r*rh,1,mort,.35); const off=r%2?18:0; for(let x=off;x<maxW;x+=36) sLine(x,r*rh,x,r*rh+rh,1,mort,.28); } };
+  const archWin = (x,y,w,h,fr,st,sb)=>{ fRect(x-3,y+w/2-3,w+6,h-w/2+6,fr); fOval(x-3,y-3,w+6,w+6,fr); fRect(x,y+w/2,w,h-w/2,sb); fOval(x,y,w,w,st); fOval(x+w*.56,y+10,9,9,"#FEF9C3",.9); sLine(x+w/2,y,x+w/2,y+h,2,fr,.9); sLine(x,y+h*.52,x+w,y+h*.52,2,fr,.9); };
+  const candle = (x,y,h=12,g="#FDE047")=>{ fOval(x-7,y-9,14,14,g,.25); fRect(x-2,y,4,h,"#FEF3C7",.95); fOval(x-1.5,y-6,3,5,"#FBBF24"); };
+
+  if (sceneId === "quidditch") {
+    ["#0F172A","#1E3A8A","#2563EB","#38BDF8","#FDE68A"].forEach((c,i)=>fRect(0,i*22,W,23,c));
+    fOval(360,14,24,24,"#FEF08A",.9);
+    [[26,"#B91C1C","#FBBF24"],[110,"#15803D","#CBD5E1"],[194,"#1D4ED8","#D97706"],[280,"#CA8A04","#18181B"]].forEach(([x,c,tr])=>{
+      fRect(x,68,28,40,c); fRect(x,76,28,5,tr); fPoly([[x-2,68],[x+14,50],[x+30,68]],"#451A03");
+      sLine(x+14,40,x+14,52,1.5,"#FDE68A"); fPoly([[x+14,40],[x+27,44],[x+14,48]],c);
+    });
+    fRect(0,104,W,H-104,"#166534");
+    for(let x=0;x<W;x+=36) fRect(x,104,18,H-104,"#15803D",.9);
+    sOval(60,116,340,80,2,"#DCFCE7",.45);
+    [[-22,58,11],[0,40,12],[22,62,11]].forEach(([dx,top,r])=>{
+      sLine(368+dx,top+r*2,368+dx,110,2.5,"#D97706"); sOval(368+dx-r,top,r*2,r*2,2.5,"#FBBF24");
+    });
+    fPoly([[260,31],[246,24],[250,32]],"#FEF9C3",.9); fPoly([[267,31],[281,24],[277,32]],"#FEF9C3",.9); fOval(260,28,8,8,"#FBBF24");
+  } else if (sceneId === "classroom") {
+    bricks("#1E293B","#0F172A",6,W,114); fRect(0,114,W,H-114,"#3B271A");
+    fRect(28,18,165,64,"#14532D"); sRect(28,18,165,64,3,"#78350F");
+    ctx.fillStyle="#E2E8F0"; ctx.font="bold 11px sans-serif"; ctx.fillText("Lumos • Wingardium",42,38); ctx.fillText("Poções Avançadas",42,58);
+    fRect(240,42,180,5,"#5C3A21"); fRect(240,74,180,5,"#5C3A21");
+    [[252,24,"#10B981"],[282,25,"#EC4899"],[314,23,"#38BDF8"],[348,25,"#F59E0B"],[264,56,"#A855F7"],[300,56,"#EF4444"],[338,57,"#22D3EE"]].forEach(([x,y,c])=>{
+      fOval(x-3,y-3,16,18,c,.28); fRect(x,y,10,16,c); fRect(x+3,y-3,4,4,"#E2E8F0");
+    });
+    candle(180,12,12); candle(396,12,14);
+    fOval(356,96,34,32,"#18181B"); fOval(360,96,26,8,"#10B981"); fOval(368,84,6,6,"#34D399",.85); fOval(376,74,5,5,"#6EE7B7",.75);
+  } else if (sceneId === "myrtle") {
+    bricks("#0F2F38","#164E63",7,W,114); fRect(0,114,W,H-114,"#164E63");
+    for(let x=0;x<W;x+=24) fRect(x,114,12,H-114,"#0E3A47",.75);
+    archWin(24,14,48,74,"#164E63","#082F49","#0E7490"); archWin(384,14,48,74,"#164E63","#082F49","#0E7490");
+    fRect(200,50,48,68,"#475569"); fRect(184,72,80,14,"#94A3B8"); fRect(198,61,8,11,"#D97706"); fRect(220,60,8,12,"#D97706"); fRect(242,61,8,11,"#D97706");
+    fOval(172,124,104,20,"#38BDF8",.35);
+    fRect(110,20,44,50,"#94A3B8",.35); sRect(110,20,44,50,1.5,"#CBD5E1",.65); sLine(118,26,144,58,1.5,"#E2E8F0",.75);
+    // Murta Que Geme
+    fOval(292,24,52,62,"#7DD3FC",.18); fOval(304,42,28,32,"#BAE6FD",.58); fOval(299,36,10,10,"#E0F2FE",.58); fOval(327,36,10,10,"#E0F2FE",.58);
+    fOval(307,26,22,22,"#E0F2FE",.82); sOval(310,33,7,7,1.4,"#0369A1"); sOval(319,33,7,7,1.4,"#0369A1"); fOval(313,36,2,2,"#0F172A"); fOval(322,36,2,2,"#0F172A");
+  } else if (sceneId === "station") {
+    ["#1E293B","#334155","#475569"].forEach((c,i)=>fRect(0,i*38,W,40,c));
+    bricks("#7C2D12","#451A03",7,140,114);
+    sOval(120,-24,220,90,4,"#1E293B",.9);
+    fOval(46,20,42,42,"#FEF2F2"); sOval(46,20,42,42,3,"#B91C1C");
+    ctx.fillStyle="#991B1B"; ctx.font="bold 14px sans-serif"; ctx.fillText("9¾",56,46);
+    fRect(0,114,W,H-114,"#334155"); fRect(0,114,W,4,"#FACC15",.9);
+    fOval(260,12,34,22,"#F1F5F9",.75); fOval(288,6,46,26,"#FFF",.68); fOval(242,26,28,20,"#E2E8F0",.8);
+    fRect(268,46,184,64,"#B91C1C"); fRect(230,52,64,54,"#991B1B"); fRect(240,38,18,18,"#18181B"); fRect(237,35,24,5,"#D97706");
+    fOval(236,54,40,48,"#18181B"); fOval(250,61,14,14,"#FEF08A"); fOval(214,52,44,32,"#FEF08A",.16);
+    fRect(242,82,30,11,"#DC2626"); ctx.fillStyle="#FDE68A"; ctx.font="bold 9px sans-serif"; ctx.fillText("5972",246,91);
+    [252,290,334,378].forEach(rx=>fOval(rx,100,16,16,"#18181B"));
+    sLine(260,108,386,108,2.5,"#FACC15");
+  } else if (sceneId === "greathall") {
+    ["#090D1A","#1E1B4B","#312E81","#1E293B"].forEach((c,i)=>fRect(0,i*30,W,31,c));
+    [[26,14],[74,9],[132,18],[210,11],[280,15],[340,9],[402,16]].forEach(([x,y])=>fOval(x,y,2.5,2.5,"#FEF9C3"));
+    archWin(24,20,48,78,"#334155","#312E81","#4C1D95"); archWin(388,20,48,78,"#334155","#312E81","#4C1D95");
+    [[118,"#B91C1C","#FBBF24"],[174,"#15803D","#CBD5E1"],[252,"#1D4ED8","#F59E0B"],[308,"#CA8A04","#18181B"]].forEach(([bx,c1,c2])=>{
+      fRect(bx,24,22,42,c1); fRect(bx+7,24,8,42,c2); fPoly([[bx,66],[bx+11,76],[bx+22,66]],c1);
+    });
+    [94,158,230,290,362].forEach((cx,i)=>candle(cx,14+(i%2)*6,13));
+    fRect(0,114,W,H-114,"#27272A"); fPoly([[48,128],[412,128],[430,154],[30,154]],"#5C3A21",.85);
+  } else if (sceneId === "commonroom") {
+    bricks("#2D161A","#1C0D10",6,W,114); fRect(0,114,W,H-114,"#3B2316");
+    archWin(358,18,52,72,"#4A2C20","#090D16","#1E293B");
+    fRect(32,48,96,68,"#44403C"); fRect(46,70,68,46,"#1C1917"); fOval(24,62,112,72,"#FB923C",.24);
+    fPoly([[56,116],[68,82],[80,116]],"#EA580C"); fPoly([[74,116],[86,78],[98,116]],"#F97316"); fPoly([[66,116],[78,90],[90,116]],"#FDE047");
+    fRect(26,44,108,6,"#78350F"); candle(46,31,13); candle(112,31,13);
+    fOval(166,120,200,32,"#7F1D1D",.95); sOval(172,124,188,24,2,"#D97706",.85);
+  } else if (sceneId === "dragonstone") {
+    bricks("#18181B","#09090B",6,W,114); fRect(0,114,W,H-114,"#27272A");
+    archWin(28,18,54,76,"#27272A","#0F172A","#334155");
+    fRect(364,20,34,64,"#7F1D1D"); sRect(368,24,26,56,1,"#F59E0B",.65); fOval(373,38,16,16,"#DC2626");
+    fPoly([[292,114],[316,114],[310,90],[298,90]],"#3F3F46"); fOval(282,66,44,44,"#F97316",.25);
+    fPoly([[296,90],[304,68],[312,90]],"#FB923C"); fPoly([[299,90],[304,76],[309,90]],"#FEF08A");
+    fOval(120,122,220,30,"#450A0A",.85);
+  } else if (sceneId === "cliffs") {
+    ["#1E1B4B","#7C2D12","#EA580C","#F59E0B","#FDE68A"].forEach((c,i)=>fRect(0,i*20,W,21,c));
+    fOval(294,48,36,36,"#FEF08A",.9); fRect(0,92,W,46,"#0F172A");
+    sLine(180,104,310,104,1.5,"#FB923C",.55); sLine(230,112,370,112,1.5,"#FDE047",.4);
+    fPoly([[230,28],[244,23],[252,30]],"#18181B",.85); fPoly([[270,38],[284,33],[290,40]],"#18181B",.8);
+    fPoly([[0,H],[0,102],[160,116],[310,130],[W,136],[W,H]],"#1C1917");
+    fPoly([[360,92],[374,56],[388,92]],"#1E293B",.9);
+  } else if (sceneId === "warroom") {
+    bricks("#1E293B","#0F172A",6,W,114); fRect(0,114,W,H-114,"#2E2018");
+    fRect(32,46,96,5,"#5C3A21"); fRect(42,32,24,12,"#FEF3C7"); fRect(74,34,26,10,"#FDE68A"); candle(392,24,18,"#7EE823");
+    fPoly([[60,122],[390,122],[416,154],[42,154]],"#451A03"); fPoly([[76,126],[374,126],[394,148],[60,148]],"#D97706",.35);
+    fOval(210,132,18,9,"#7EE823"); fOval(264,136,16,8,"#F87171");
+  } else {
+    fRect(0,0,W,114,"#1E142B"); fRect(0,114,W,H-114,"#2C1D1A");
+    archWin(188,16,74,80,"#3B2838","#060913","#1E1B4B");
+    fRect(174,14,16,88,"#7F1D1D"); fRect(260,14,16,88,"#7F1D1D");
+    fOval(124,122,216,30,"#881337",.92); sOval(130,125,204,24,2,"#FBBF24",.75);
+    candle(368,74,18);
+  }
+}
+
+// ---------------- UI Interactions ----------------
+function setMode(next){
+  const prev = mode;
+  mode = next;
+  localStorage.setItem(MOD_KEY, next);
+  if (prev !== next) {
+    const sw = document.getElementById("waveSweep");
+    sw.style.background = THEMES[next].wave;
+    sw.classList.remove("play");
+    void sw.offsetWidth;
+    sw.classList.add("play");
+    currentScene = next === "work" ? "dragonstone" : "station";
+    localStorage.setItem(SCENE_KEY, currentScene);
+    activity = "patrol";
+    customBubble = "";
+  }
+  const tabs = getTabsForMode(mode);
+  if (!tabs.some(t => t[0] === subTab)) subTab = "home";
   renderAll();
 }
-function setPose(next){
-  pose=next;
-  customBubble=null;
+function setSubTab(t){ subTab = t; renderAll(); }
+function selectScene(id){
+  currentScene = id;
+  localStorage.setItem(SCENE_KEY, id);
+  const all = [...SCENES_HP, ...SCENES_DANY];
+  const found = all.find(s => s.id === id);
+  customBubble = found ? `Explorando: ${found.label}` : "";
   renderAll();
+}
+function triggerActivity(next){
+  if (next === "special") activity = mode === "work" ? "dragon" : "spell";
+  else activity = next;
+  reaction = "idle";
+  const pool = mode === "work" ? WORK_QUOTES : HAT_QUOTES;
+  const list = pool[activity] || pool.patrol;
+  customBubble = list[Math.floor(Math.random() * list.length)];
+  renderHeaderAndWash();
+  renderMain();
 }
 function pokeCompanion(){
-  const quotes = pet==="hat"
-    ? ["Grifinória na produtividade hoje!", "Vejo foco e boas entregas!", "Não me aperte, humano curioso!"]
-    : ["Pronta pra ajudar nas tarefas!", "Quer lançar um gasto ou tarefa?", "Tô de olho nas metas do dia ✨"];
-  customBubble = quotes[Math.floor(Math.random()*quotes.length)];
-  const img=document.getElementById("companionImg");
-  const sp=document.getElementById("sparkleBurst");
-  img.src = "./assets/companions/" + (pet==="hat" ? "hat-startled.png" : "dany-startled.png");
-  img.classList.remove("is-startled");
-  void img.offsetWidth;
-  img.classList.add("is-startled");
-  sp.classList.remove("pop");
-  void sp.offsetWidth;
-  sp.classList.add("pop");
-  document.getElementById("speechBubble").textContent = customBubble;
-  if(startledTimer) clearTimeout(startledTimer);
-  startledTimer=setTimeout(()=>{ customBubble=null; renderCasinha(); }, 2200);
+  reaction = "startled";
+  const pool = mode === "work" ? WORK_QUOTES.poke : HAT_QUOTES.poke;
+  customBubble = pool[Math.floor(Math.random() * pool.length)];
+  renderHeaderAndWash();
+  renderMain();
+  if (startledTimer) clearTimeout(startledTimer);
+  startledTimer = setTimeout(() => {
+    reaction = "idle";
+    renderHeaderAndWash();
+    renderMain();
+  }, 620);
 }
 
-async function sendCmd(e){
+function getTabsForMode(m){
+  if (m === "home") return [["home","Início"],["finance","Financeiro"],["cal","Calendário"],["shop","Compras"],["tasks","Tarefas"]];
+  if (m === "dev") return [["home","Início"],["leads","Leads"],["reels","Reels"],["tasks","Tarefas"],["chat","Conversa"]];
+  return [["home","Início"],["tasks","Tarefas"],["systems","CDHU"],["agenda","Agenda"],["chat","Conversa"]];
+}
+
+function fmtBrl(n){ return Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
+function esc(s){ return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+
+async function sendCommand(e){
   e.preventDefault();
-  const inp=document.getElementById("cmdInp");
-  const text=inp?inp.value.trim():"";
-  if(!text) return;
-  inp.value="";
-  customBubble="Enviado pro Drakars no PC!";
-  renderCasinha();
-  await pushOp("send_chat",{text},()=>{});
+  const inp = document.getElementById("cmdInp") || document.getElementById("chatInp");
+  const text = inp ? inp.value.trim() : "";
+  if (!text) return;
+  inp.value = "";
+  localMsgs.push({ id: "u-"+Date.now(), role: "user", text });
+  customBubble = "Enviado pro Drakars no PC!";
+  renderAll();
+  await pushOp("send_chat", { text }, () => {});
   showToast("Comando enviado ao Drakars!");
 }
-async function addQuickTask(e){
+
+function startVoiceInput(){
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) {
+    const inp = document.getElementById("cmdInp");
+    if (inp) inp.focus();
+    showToast("Digite seu comando acima (ditado indisponível neste navegador)");
+    return;
+  }
+  const rec = new Rec();
+  rec.lang = "pt-BR";
+  rec.interimResults = false;
+  const btn = document.getElementById("micBtn");
+  if (btn) btn.classList.add("rec");
+  rec.onresult = (ev) => {
+    const txt = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+    const inp = document.getElementById("cmdInp");
+    if (inp && txt) { inp.value = txt; }
+  };
+  rec.onerror = () => { if (btn) btn.classList.remove("rec"); };
+  rec.onend = () => { if (btn) btn.classList.remove("rec"); };
+  rec.start();
+}
+
+async function addTaskQuick(e){
   e.preventDefault();
-  const inp=document.getElementById("quickTaskInp");
-  const ws=document.getElementById("taskWs").value;
-  const title=inp?inp.value.trim():"";
-  if(!title) return;
-  inp.value="";
-  await pushOp("create_task",{title,category:ws==="dev"?"Clientes":ws==="home"?"Casa":"CDHU",workspace:ws},(d)=>{
-    d.tasks=d.tasks||[]; d.tasks.unshift({id:"mob-"+Date.now(),title,priority:"medium",category:"Casinha",workspace:ws,completed:false});
+  const inp = document.getElementById("taskInp");
+  const title = inp ? inp.value.trim() : "";
+  if (!title) return;
+  inp.value = "";
+  await pushOp("create_task",{title,category:mode==="dev"?"Clientes":mode==="home"?"Casa":"CDHU",workspace:mode},(d)=>{
+    d.tasks=d.tasks||[]; d.tasks.unshift({id:"mob-"+Date.now(),title,priority:"medium",category:"Assistente",workspace:mode,completed:false});
   });
   showToast("Tarefa adicionada!");
 }
-async function toggleTask(id){
-  await pushOp("toggle_task",{id},(d)=>{ d.tasks=(d.tasks||[]).map(t=>t.id===id?{...t,completed:!t.completed}:t); });
+async function toggleTask(id){ await pushOp("toggle_task",{id},(d)=>{ d.tasks=(d.tasks||[]).map(t=>t.id===id?{...t,completed:!t.completed}:t); }); }
+async function toggleShop(id){ await pushOp("toggle_shopping_item",{id},(d)=>{ d.shoppingList=(d.shoppingList||[]).map(s=>s.id===id?{...s,checked:!s.checked}:s); }); }
+async function addCal(e){
+  e.preventDefault();
+  const title=document.getElementById("calTitle").value.trim();
+  const date=document.getElementById("calDate").value||new Date().toISOString().slice(0,10);
+  const time=document.getElementById("calTime").value||"";
+  if(!title) return; document.getElementById("calTitle").value="";
+  await pushOp("add_calendar_event",{title,date,time,category:"casal",person:"casal"},(d)=>{
+    d.calendarEvents=d.calendarEvents||[]; d.calendarEvents.unshift({id:"cal-"+Date.now(),title,date,time,category:"casal",person:"casal"});
+  });
+}
+async function addShop(e){
+  e.preventDefault();
+  const title=document.getElementById("shopTitle").value.trim();
+  if(!title) return; document.getElementById("shopTitle").value="";
+  await pushOp("add_shopping_item",{title,category:"mercado"},(d)=>{
+    d.shoppingList=d.shoppingList||[]; d.shoppingList.unshift({id:"sh-"+Date.now(),title,category:"mercado",checked:false});
+  });
 }
 
-function renderCasinha(){
-  document.getElementById("tab-dany").classList.toggle("active", pet==="dany");
-  document.getElementById("tab-hat").classList.toggle("active", pet==="hat");
-  const info=getPeriodInfo();
-  const activePose = pose==="auto" ? info.pose : pose;
-  const stage=document.getElementById("casinhaStage");
-  stage.className="casinha-stage " + (activePose==="sleep" ? "period-night" : info.cls);
-  document.getElementById("casinhaTitle").textContent = pet==="hat" ? "🏠 Casinha do Chapéu" : "🏠 Casinha da Dany";
-  document.getElementById("casinhaPeriod").textContent = info.label;
+function renderHeaderAndWash(){
+  const t = THEMES[mode];
+  document.getElementById("ambientWash").style.background = t.ambient;
+  document.getElementById("sidebarWash").style.background = t.sidebarWash;
+  document.getElementById("headerAvatarBox").innerHTML = renderCompanionSvg(42, mode, activity, reaction, "hdr");
 
-  const img=document.getElementById("companionImg");
-  let file="dany-walk.png";
-  if(pet==="hat"){
-    file = "hat-walk.png";
-  } else {
-    if(activePose==="coffee") file="dany-coffee.png";
-    else if(activePose==="dragon") file="dany-dragon.png";
-    else if(activePose==="sleep") file="dany-sleep.png";
-    else file="dany-walk.png";
-  }
-  img.src="./assets/companions/"+file;
-  img.classList.toggle("is-sleeping", activePose==="sleep");
-  document.getElementById("zzzFloat").classList.toggle("show", activePose==="sleep");
+  const pcOnline = Boolean(data && data.pcLastSeenAt && (Date.now()-data.pcLastSeenAt)<70000);
+  document.getElementById("pcDot").className = "status-dot" + (pcOnline ? "" : " off");
+  document.getElementById("asstName").textContent = (data && data.assistantName) || "Drakars";
+  document.getElementById("statusText").textContent = pcOnline ? "Pronto • PC Online" : (cfg ? "Sincronizado • Nuvem" : "Modo Local");
 
-  document.querySelectorAll("#poseBar .pose-btn").forEach(b=>{
-    b.classList.toggle("active", b.getAttribute("data-pose")===pose);
+  const sb = document.getElementById("sidebarBubble");
+  if (customBubble && subTab !== "home") { sb.textContent = customBubble; sb.style.display = "block"; }
+  else sb.style.display = "none";
+
+  const spBtn = document.getElementById("actSpecial");
+  spBtn.innerHTML = mode === "work" ? "🔥 Drogon" : "✨ Magia";
+  spBtn.className = "comp-btn" + (activity === "dragon" || activity === "spell" ? " act-amber" : "");
+  document.getElementById("actCoffee").className = "comp-btn" + (activity === "coffee" ? " act-amber" : "");
+  document.getElementById("actNap").className = "comp-btn" + (activity === "sleep" ? " act-sky" : "");
+  document.getElementById("actPatrol").className = "comp-btn" + (activity === "patrol" ? " act-green" : "");
+
+  const lvl = (data && data.level) || 1;
+  const xp = ((data && data.xp) || 20) % 100;
+  document.getElementById("lvlBadge").textContent = "Nv" + lvl;
+  document.getElementById("xpFill").style.width = Math.max(10, xp) + "%";
+
+  const idx = mode === "work" ? 0 : mode === "home" ? 1 : 2;
+  const ind = document.getElementById("switchInd");
+  ind.style.transform = `translateX(${idx * 100}%)`;
+  ind.style.background = t.indBg;
+  ind.style.borderColor = t.indBorder;
+  ind.style.boxShadow = t.indGlow;
+
+  ["work","home","dev"].forEach(m => {
+    const b = document.getElementById("sw-"+m);
+    b.style.color = mode === m ? THEMES[m].activeText : "rgba(255,255,255,.55)";
   });
+}
 
-  const pendCount = data && Array.isArray(data.tasks) ? data.tasks.filter(t=>!t.completed).length : 0;
-  let bubble = customBubble;
-  if(!bubble){
-    if(data && data.lastMobileReply && data.lastMobileReply.reply){
-      bubble = data.lastMobileReply.reply;
-    } else if(data){
-      bubble = pendCount > 0 ? `Você tem ${pendCount} tarefa(s) pendente(s) hoje.` : "Tudo em dia! Toque em mim quando precisar.";
-    } else {
-      bubble = pet==="hat" ? "Toque em mim ou adicione a Casinha!" : "Oi Gustavo! Toque na Casinha no iPhone.";
+function renderMain(){
+  const t = THEMES[mode];
+  const el = document.getElementById("mainView");
+  const userName = (data && data.userName) || "Gustavo";
+  const partner = (data && data.partnerName) || "Esposa";
+  const today = new Date().toISOString().slice(0,10);
+  const month = today.slice(0,7);
+
+  if (subTab === "home") {
+    const scenesList = mode === "work" ? SCENES_DANY : SCENES_HP;
+    if (!scenesList.some(s => s.id === currentScene)) currentScene = scenesList[0].id;
+    const activeSceneObj = scenesList.find(s => s.id === currentScene) || scenesList[0];
+
+    const msgs = [];
+    if (data && data.lastMobileReply) {
+      msgs.push({ role: "u", text: data.lastMobileReply.prompt });
+      msgs.push({ role: "a", text: data.lastMobileReply.reply });
     }
+    localMsgs.slice(-3).forEach(m => msgs.push({ role: m.role === "user" ? "u" : "a", text: m.text }));
+    if (msgs.length === 0) {
+      msgs.push({ role: "a", text: mode === "work" ? "Olá Gustavo! Sistemas CDHU e tarefas prontos." : mode === "home" ? "Tudo pronto na Torre! Peça algo ou toque no Chapéu." : "Dev Studio ativo! Vamos fechar mais sites." });
+    }
+
+    const media = (data && data.media) || { title: "Nenhuma música tocando", artist: "PC / Spotify", status: "paused", volumeLevel: 50 };
+
+    // Bottom dashboard module cards matching HomeView.tsx
+    let bottomHtml = "";
+    if (mode === "home") {
+      const txs = (data && data.transactions || []).filter(x => (x.date||"").startsWith(month));
+      const fixedInc = (data && data.fixedIncomes || []).filter(f=>f.active!==false).reduce((a,b)=>a+Number(b.amount||0),0);
+      const inc = txs.filter(x=>x.type==="income").reduce((a,b)=>a+Number(b.amount||0),0) + fixedInc;
+      const exp = txs.filter(x=>x.type==="expense").reduce((a,b)=>a+Number(b.amount||0),0) + (data && data.recurringBills || []).reduce((a,b)=>a+Number(b.amount||0),0);
+      const bal = inc - exp;
+      const evs = (data && data.calendarEvents || []).filter(c => c.date >= today);
+      const pendShop = (data && data.shoppingList || []).filter(s => !s.checked).length;
+
+      bottomHtml = `
+        <div class="dash-grid">
+          <div class="dash-card" style="border-color:rgba(251,113,133,.25)">
+            <div class="dash-left">
+              <div class="dash-ico" style="background:rgba(244,63,94,.2);border-color:rgba(251,113,133,.4)">💰</div>
+              <div style="min-width:0">
+                <div class="dash-sub" style="margin-top:0">Saldo (${month}) • Você & ${esc(partner)}</div>
+                <div class="dash-val" style="color:${bal>=0?'#9AF549':'#F87171'}">${fmtBrl(bal)}</div>
+                <div class="dash-sub"><span style="color:#9AF549">+${fmtBrl(inc)}</span> · <span style="color:#FDA4AF">-${fmtBrl(exp)}</span></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+              <a class="mini-cta" style="background:rgba(244,63,94,.24);color:#FECDD3" data-keep-hash href="./financeiro.html">Espelho ↗</a>
+              <a class="mini-cta" data-keep-hash href="./gasto.html">+ Gasto</a>
+            </div>
+          </div>
+
+          <div class="dash-card" onclick="setSubTab('cal')" style="cursor:pointer">
+            <div class="dash-left">
+              <div class="dash-ico" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.35)">📅</div>
+              <div style="min-width:0">
+                <div class="dash-sub" style="margin-top:0">Próximo no Calendário</div>
+                <div style="font-size:12.5px;font-weight:700">${evs.length ? esc(evs[0].date.slice(5)+" • "+evs[0].title) : "Sem eventos próximos"}</div>
+              </div>
+            </div>
+            <button type="button" class="mini-cta" onclick="event.stopPropagation();setSubTab('shop')">🛒 ${pendShop}</button>
+          </div>
+        </div>`;
+    } else if (mode === "dev") {
+      const leads = (data && data.leads) || [];
+      const c10 = data && data.contato10;
+      const reels = (data && data.reels || []).filter(r => r.status !== "postado");
+      bottomHtml = `
+        <div class="dash-grid">
+          <div class="dash-card" style="border-color:rgba(168,85,247,.32)" onclick="setSubTab('leads')">
+            <div class="dash-left">
+              <div class="dash-ico" style="background:rgba(168,85,247,.25);border-color:rgba(168,85,247,.45)">👥</div>
+              <div style="min-width:0">
+                <div class="dash-sub" style="margin-top:0">${c10 && c10.connected ? `Contato10 (${c10.leadsCount} leads)` : "Contato10 • Gestão Comercial"}</div>
+                <div class="dash-val" style="color:#D8B4FE">${c10 && c10.connected ? fmtBrl(c10.paidSales) : leads.length + " lead(s) locais"}</div>
+              </div>
+            </div>
+            <a class="mini-cta" style="background:linear-gradient(90deg,#7C3AED,#0EA5E9)" href="${esc((c10&&c10.url)||'https://contato10-gustavo.vercel.app')}" target="_blank" onclick="event.stopPropagation()">Contato10 ↗</a>
+          </div>
+          <div class="dash-card" onclick="setSubTab('reels')" style="cursor:pointer">
+            <div class="dash-left">
+              <div class="dash-ico" style="background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.35)">🎬</div>
+              <div>
+                <div class="dash-sub" style="margin-top:0">Reels em Produção</div>
+                <div style="font-size:13px;font-weight:700">${reels.length} ideia(s) / roteiro(s)</div>
+              </div>
+            </div>
+            <button type="button" class="mini-cta">Abrir</button>
+          </div>
+        </div>`;
+    } else {
+      const rems = (data && data.reminders) || [];
+      const syss = (data && data.systems) || [];
+      const onCount = syss.filter(s => s.online).length;
+      bottomHtml = `
+        <div class="dash-grid">
+          <div class="dash-card" onclick="setSubTab('agenda')" style="cursor:pointer">
+            <div class="dash-left">
+              <div class="dash-ico" style="background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.38)">🔔</div>
+              <div>
+                <div class="dash-val">${rems.length} <span style="font-size:11.5px;font-weight:600;color:var(--muted)">lembretes</span></div>
+                <div class="dash-sub">${rems.length ? esc(rems[0].title) : "Nenhum lembrete agendado"}</div>
+              </div>
+            </div>
+            <span class="mini-cta">Ver</span>
+          </div>
+          <div class="dash-card" onclick="setSubTab('systems')" style="cursor:pointer">
+            <div class="dash-left">
+              <div class="dash-ico" style="background:rgba(126,232,35,.16);border-color:rgba(126,232,35,.35)">🖥️</div>
+              <div>
+                <div class="dash-sub" style="margin-top:0">Sistemas CDHU</div>
+                <div style="font-size:13px;font-weight:700">${syss.length ? `${onCount}/${syss.length} online agora` : "Aguardando sync PC"}</div>
+              </div>
+            </div>
+            <span class="mini-cta">Status</span>
+          </div>
+        </div>`;
+    }
+
+    const stageBubble = customBubble || (mode === "work" ? "De olho na CDHU & Dragões!" : activeSceneObj.label + " ✨");
+
+    el.innerHTML = `
+      <div class="greet-row">
+        <div>
+          <h1 class="greet-title">Olá, ${esc(userName)}!</h1>
+          <span class="mod-badge" style="${t.badgeBg}">${t.badge}</span>
+          <div class="greet-sub">${t.sub}</div>
+        </div>
+      </div>
+
+      <form class="pill-form" onsubmit="sendCommand(event)">
+        <input class="pill-inp" id="cmdInp" placeholder="Escreva ou fale com ${esc((data&&data.assistantName)||'Drakars')}..." />
+        <button class="circle-btn" type="submit" title="Enviar">➤</button>
+        <button class="circle-btn mic-btn" id="micBtn" type="button" onclick="startVoiceInput()" title="Falar comando">🎙️</button>
+      </form>
+
+      <!-- Cenário 2D Interativo + Boneco 2D exato do PC -->
+      <section class="stage-card">
+        <div class="stage-wrap">
+          <canvas id="sceneCanvas"></canvas>
+          <div class="stage-badge-top">${activeSceneObj.label}</div>
+          <button type="button" class="stage-widget-link" onclick="openWidgetModalWithScene('${activeSceneObj.id}')">Usar no Widget ↗</button>
+          <div class="stage-bubble" id="stageBubble">${esc(stageBubble)}</div>
+          <button type="button" class="stage-char-btn" onclick="pokeCompanion()" aria-label="Tocar no boneco 2D">
+            ${renderCompanionSvg(72, mode, activity, reaction, "stg")}
+          </button>
+        </div>
+        <div class="scene-strip">
+          ${scenesList.map(s => `<button type="button" class="sc-chip ${s.id===currentScene?'act':''}" onclick="selectScene('${s.id}')">${s.label}</button>`).join("")}
+        </div>
+      </section>
+
+      <div class="dual-grid">
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Mini Chat</span>
+            <button type="button" class="expand-mini" onclick="setSubTab('chat')" title="Conversa completa">⤢</button>
+          </div>
+          <div class="mini-chat-log">
+            ${msgs.map(m => `<div class="msg-row ${m.role}"><div class="msg-bbl">${esc(m.text)}</div></div>`).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Mídia no PC</span>
+            <span>🎵</span>
+          </div>
+          <div class="media-title">${esc(media.title)}</div>
+          <div class="media-artist">${esc(media.artist)}</div>
+          <div class="media-pill">${media.status === "playing" ? "▶ Tocando" : "⏸ Pausado"}</div>
+          <div class="vol-bar"><div class="vol-fill" style="width:${Math.min(100,Math.max(5,Number(media.volumeLevel||50)))}%"></div></div>
+        </div>
+      </div>
+
+      ${bottomHtml}
+    `;
+
+    drawStageScene(document.getElementById("sceneCanvas"), activeSceneObj.id);
+  } else if (subTab === "tasks") {
+    const wsTasks = ((data && data.tasks) || []).filter(x => (x.workspace || "work") === mode);
+    el.innerHTML = `
+      <form class="form-row" onsubmit="addTaskQuick(event)">
+        <input class="inp" id="taskInp" placeholder="Nova tarefa (${mode.toUpperCase()})..." />
+        <button class="btn-go" type="submit">+</button>
+      </form>
+      <div class="card">
+        ${wsTasks.map(tk => `
+          <div class="row-item">
+            <button class="chk ${tk.completed?'done':''}" onclick="toggleTask('${tk.id}')">${tk.completed?'✓':''}</button>
+            <div class="row-ttl ${tk.completed?'done':''}">${esc(tk.title)}<div class="row-sub">${esc(tk.category||'')}</div></div>
+          </div>`).join("") || '<div class="dash-sub">Nenhuma tarefa neste módulo</div>'}
+      </div>`;
+  } else if (subTab === "chat") {
+    const msgs = [];
+    if (data && data.lastMobileReply) {
+      msgs.push({ role: "u", text: data.lastMobileReply.prompt });
+      msgs.push({ role: "a", text: data.lastMobileReply.reply });
+    }
+    localMsgs.forEach(m => msgs.push({ role: m.role === "user" ? "u" : "a", text: m.text }));
+    el.innerHTML = `
+      <div class="card">
+        <div class="panel-hdr"><span>Conversa com ${esc((data&&data.assistantName)||'Drakars')}</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:360px;overflow-y:auto;margin-bottom:10px">
+          ${msgs.map(m => `<div class="msg-row ${m.role}"><div class="msg-bbl" style="font-size:13px">${esc(m.text)}</div></div>`).join("") || '<div class="dash-sub">Envie um comando abaixo para executar no PC.</div>'}
+        </div>
+        <form class="pill-form" style="margin-bottom:0" onsubmit="sendCommand(event)">
+          <input class="pill-inp" id="chatInp" placeholder="Digite sua mensagem ou comando..." />
+          <button class="circle-btn mic-btn" type="submit">➤</button>
+        </form>
+      </div>`;
+  } else if (subTab === "finance") {
+    const txs = ((data && data.transactions) || []).filter(x => (x.date||"").startsWith(month));
+    el.innerHTML = `
+      <div class="card">
+        <div class="panel-hdr"><span>Nós no Azul (${month})</span><a class="mini-cta" data-keep-hash href="./financeiro.html">Abrir Completo ↗</a></div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <a class="btn-go" style="flex:1;text-align:center;text-decoration:none" data-keep-hash href="./gasto.html">💸 Lançar Gasto</a>
+          <a class="mini-cta" style="flex:1;text-align:center;padding:10px" data-keep-hash href="./financeiro.html">📊 Espelho Azul</a>
+        </div>
+        ${txs.slice(0,8).map(x => `<div class="row-item"><div class="row-ttl">${esc(x.title)}<div class="row-sub">${x.date} • ${esc(x.category)}</div></div><b style="color:${x.type==='income'?'#9AF549':'#FDA4AF'};font-size:12px">${x.type==='income'?'+':'-'}${fmtBrl(x.amount)}</b></div>`).join("") || '<div class="dash-sub">Sem lançamentos no mês</div>'}
+      </div>`;
+  } else if (subTab === "cal") {
+    const cals = ((data && data.calendarEvents) || []).filter(c => c.date >= today).slice(0,12);
+    el.innerHTML = `
+      <div class="card">
+        <div class="panel-hdr"><span>Calendário Pessoal & Casal</span></div>
+        <form class="form-row" onsubmit="addCal(event)">
+          <input class="inp" id="calTitle" placeholder="Compromisso..." style="flex:2" />
+          <input class="inp" id="calDate" type="date" value="${today}" />
+          <input class="inp" id="calTime" type="time" />
+          <button class="btn-go" type="submit">+</button>
+        </form>
+        ${cals.map(c => `<div class="row-item"><div class="row-ttl">${esc(c.title)}<div class="row-sub">${c.date}${c.time?' • '+c.time:''}</div></div></div>`).join("") || '<div class="dash-sub">Sem eventos próximos</div>'}
+      </div>`;
+  } else if (subTab === "shop") {
+    const shops = (data && data.shoppingList) || [];
+    el.innerHTML = `
+      <div class="card">
+        <div class="panel-hdr"><span>Lista de Compras</span></div>
+        <form class="form-row" onsubmit="addShop(event)">
+          <input class="inp" id="shopTitle" placeholder="Adicionar item..." />
+          <button class="btn-go" type="submit">+</button>
+        </form>
+        ${shops.map(s => `<div class="row-item"><button class="chk ${s.checked?'done':''}" onclick="toggleShop('${s.id}')">${s.checked?'✓':''}</button><div class="row-ttl ${s.checked?'done':''}">${esc(s.title)}</div></div>`).join("") || '<div class="dash-sub">Lista vazia</div>'}
+      </div>`;
+  } else if (subTab === "systems") {
+    const syss = (data && data.systems) || [];
+    el.innerHTML = `<div class="card"><div class="panel-hdr"><span>Sistemas CDHU</span></div>${syss.map(s=>`<div class="row-item"><div class="row-ttl">${esc(s.name)}<div class="row-sub">${esc(s.detail)}</div></div><b style="color:${s.online?'#9AF549':'#F87171'};font-size:11px">${s.online?'ONLINE':'OFFLINE'}</b></div>`).join("")||'<div class="dash-sub">Sem sistemas monitorados</div>'}</div>`;
+  } else if (subTab === "agenda") {
+    const rems = (data && data.reminders) || [];
+    el.innerHTML = `<div class="card"><div class="panel-hdr"><span>Lembretes</span></div>${rems.map(r=>`<div class="row-item"><div class="row-ttl">${esc(r.title)}<div class="row-sub">${new Date(r.triggerAt).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div></div></div>`).join("")||'<div class="dash-sub">Sem lembretes</div>'}</div>`;
+  } else if (subTab === "leads") {
+    const leads = (data && data.leads) || [];
+    el.innerHTML = `<div class="card"><div class="panel-hdr"><span>Leads & Contato10 (${leads.length})</span></div>${leads.map(l=>`<div class="row-item"><div class="row-ttl">${esc(l.name)}${l.business?' ('+esc(l.business)+')':''}<div class="row-sub">${esc(l.projectType)} • ${esc(l.status)} • ${fmtBrl(l.estimatedValue)}</div></div></div>`).join("")||'<div class="dash-sub">Sem leads cadastrados</div>'}</div>`;
+  } else if (subTab === "reels") {
+    const reels = (data && data.reels) || [];
+    el.innerHTML = `<div class="card"><div class="panel-hdr"><span>Ideias de Reels (${reels.length})</span></div>${reels.map(r=>`<div class="row-item"><div class="row-ttl">${esc(r.title)}<div class="row-sub">${esc(r.hook)} • ${esc(r.status)}</div></div></div>`).join("")||'<div class="dash-sub">Sem ideias de Reels</div>'}</div>`;
   }
-  document.getElementById("speechBubble").textContent = bubble;
+
+  document.getElementById("bottomNav").innerHTML = getTabsForMode(mode)
+    .map(([id, lbl]) => `<button class="bnav-btn ${subTab===id?'act':''}" onclick="setSubTab('${id}')">${lbl}</button>`)
+    .join("");
+  if (cfg) ensureHashHasCreds(cfg);
 }
 
 function renderAll(){
-  renderCasinha();
-  const pcOnline=Boolean(data && data.pcLastSeenAt && (Date.now()-data.pcLastSeenAt)<70000);
-  document.getElementById("pcDot").className="dot"+(pcOnline?"":" off");
-  document.getElementById("lvlBadge").textContent="Nv "+(data && data.level ? data.level : 1);
-
-  const pend=(data && Array.isArray(data.tasks) ? data.tasks : []).filter(t=>!t.completed);
-  document.getElementById("pendCount").textContent=String(pend.length);
-  const box=document.getElementById("tasksBox");
-  if(!cfg){
-    box.innerHTML='<div style="font-size:12px;color:var(--muted)">Sem conexão ativa. Abra o Hub via QR Code para sincronizar suas tarefas reais.</div>';
-    return;
-  }
-  box.innerHTML = pend.slice(0, 4).map(t=>`
-    <div class="task-row">
-      <button class="chk" onclick="toggleTask('${t.id}')" aria-label="Concluir tarefa"></button>
-      <div class="t-txt">${esc(t.title)}</div>
-    </div>`).join("") || '<div style="font-size:12px;color:#86EFAC">✓ Todas as tarefas em dia!</div>';
+  renderHeaderAndWash();
+  renderMain();
 }
 
+// ---------------- Personalized Widget Modal ----------------
+function populateSceneSelect(preselect){
+  const selPet = document.getElementById("wmPet").value;
+  const list = selPet === "dany" ? SCENES_DANY : SCENES_HP;
+  const scSel = document.getElementById("wmScene");
+  scSel.innerHTML = `<option value="auto">🔄 Rotação Automática</option>` +
+    list.map(s => `<option value="${s.id}">${s.label}</option>`).join("");
+  if (preselect && (preselect === "auto" || list.some(s => s.id === preselect))) {
+    scSel.value = preselect;
+  }
+}
+function openWidgetModal(){
+  document.getElementById("wmPet").value = getPetForMode(mode);
+  populateSceneSelect("auto");
+  const m = document.getElementById("widgetModal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+function openWidgetModalWithScene(sceneId){
+  const isDanyScene = SCENES_DANY.some(s => s.id === sceneId);
+  document.getElementById("wmPet").value = isDanyScene ? "dany" : "hat";
+  populateSceneSelect(sceneId);
+  const m = document.getElementById("widgetModal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+function closeWidgetModal(){
+  const m = document.getElementById("widgetModal");
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+}
 function buildPersonalizedWidgetCode(){
-  return fetch("./scriptable-casinha.js", {cache:"no-store"})
-    .then(r=>r.text())
-    .then(src=>{
-      const chosenPet = document.getElementById("wmPet").value || pet;
+  return fetch("./scriptable-casinha.js", { cache: "no-store" })
+    .then(r => r.text())
+    .then(src => {
+      const chosenPet = document.getElementById("wmPet").value || "hat";
+      const chosenScene = document.getElementById("wmScene").value || "auto";
       const includeCreds = document.getElementById("wmIncludeCreds").checked;
-      let out = src.replace(/const DEFAULT_PET = ".*?";/, `const DEFAULT_PET = "${chosenPet}";`);
-      if(includeCreds && cfg && cfg.gistId && cfg.token){
+      let out = src
+        .replace(/const DEFAULT_PET = ".*?";/, `const DEFAULT_PET = "${chosenPet}";`)
+        .replace(/const DEFAULT_SCENE = ".*?";/, `const DEFAULT_SCENE = "${chosenScene}";`);
+      if (includeCreds && cfg && cfg.gistId && cfg.token) {
         out = out
           .replace(/const GIST_ID = ".*?";/, `const GIST_ID = "${cfg.gistId}";`)
           .replace(/const GITHUB_TOKEN = ".*?";/, `const GITHUB_TOKEN = "${cfg.token}";`);
@@ -597,54 +1238,37 @@ function buildPersonalizedWidgetCode(){
       return out;
     });
 }
-function openWidgetModal(){
-  document.getElementById("wmPet").value = pet;
-  const m=document.getElementById("widgetModal");
-  m.classList.add("open");
-  m.setAttribute("aria-hidden","false");
-}
-function closeWidgetModal(){
-  const m=document.getElementById("widgetModal");
-  m.classList.remove("open");
-  m.setAttribute("aria-hidden","true");
-}
 async function copyWidgetScript(){
   try{
     const code = await buildPersonalizedWidgetCode();
     document.getElementById("manualCodeBox").value = code;
-    if(navigator.clipboard && navigator.clipboard.writeText){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(code);
-      showToast("Script copiado! Cole no Scriptable.");
+      showToast("Script 2D copiado! Cole no Scriptable.");
     } else {
       toggleManualCode(true);
       showToast("Selecione e copie o código abaixo.");
     }
-  }catch{
-    showToast("Erro ao preparar script.");
-  }
+  }catch{ showToast("Erro ao preparar script."); }
 }
 async function toggleManualCode(forceShow){
-  const box=document.getElementById("manualCodeBox");
-  if(!box.value){
-    try{ box.value = await buildPersonalizedWidgetCode(); }catch{}
-  }
-  if(forceShow) box.classList.add("show");
-  else box.classList.toggle("show");
+  const box = document.getElementById("manualCodeBox");
+  if (!box.value) { try { box.value = await buildPersonalizedWidgetCode(); } catch {} }
+  if (forceShow) box.classList.add("show"); else box.classList.toggle("show");
 }
 function showToast(msg){
-  const t=document.getElementById("toast");
-  t.textContent=msg;
+  const t = document.getElementById("toast");
+  t.textContent = msg;
   t.classList.add("show");
-  setTimeout(()=>t.classList.remove("show"), 2600);
+  setTimeout(() => t.classList.remove("show"), 2600);
 }
-function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
 
-cfg=readConfig();
-try{ const c=localStorage.getItem(DATA_KEY); if(c) data=JSON.parse(c); }catch{}
-if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
+cfg = readConfig();
+try{ const c = localStorage.getItem(DATA_KEY); if (c) data = JSON.parse(c); }catch{}
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js").catch(() => {}); }
 renderAll();
-if(cfg) sync(); else restoreAsyncConfig();
-setInterval(()=>{ if(!document.hidden && cfg) sync(); }, 15000);
+if (cfg) sync(); else restoreAsyncConfig();
+setInterval(() => { if (!document.hidden && cfg) sync(); }, 15000);
 </script>
 </body>
 </html>

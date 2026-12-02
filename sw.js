@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drakars-pwa-v10';
+const CACHE_NAME = 'drakars-pwa-v11';
 const PRESERVED_CACHES = new Set([CACHE_NAME, 'drakars-persist-cfg-v1', 'nos-azul-persist-cfg-v1']);
 const ASSETS = [
   './',
@@ -13,13 +13,19 @@ const ASSETS = [
   './manifest.json',
   './manifest-azul.json',
   './icon.svg',
-  './assets/companions/dany-coffee.png',
-  './assets/companions/dany-dragon.png',
-  './assets/companions/dany-sleep.png',
-  './assets/companions/dany-startled.png',
-  './assets/companions/dany-walk.png',
-  './assets/companions/hat-startled.png',
-  './assets/companions/hat-walk.png',
+  './assets/companions-2d/dany-coffee.png',
+  './assets/companions-2d/dany-dragon.png',
+  './assets/companions-2d/dany-patrol.png',
+  './assets/companions-2d/dany-reading.png',
+  './assets/companions-2d/dany-sleep.png',
+  './assets/companions-2d/dany-startled.png',
+  './assets/companions-2d/hat-dev-spell.png',
+  './assets/companions-2d/hat-home-coffee.png',
+  './assets/companions-2d/hat-home-patrol.png',
+  './assets/companions-2d/hat-home-reading.png',
+  './assets/companions-2d/hat-home-sleep.png',
+  './assets/companions-2d/hat-home-spell.png',
+  './assets/companions-2d/hat-home-startled.png',
 ];
 
 self.addEventListener('install', (event) => {
