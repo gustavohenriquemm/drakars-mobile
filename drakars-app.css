@@ -1,24 +1,43 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   color-scheme:light;
-  --bg:#f5f7f3;
-  --sidebar:#fafbf8;
-  --card:#fff;
-  --card2:#f0f3ed;
-  --line:#dfe5dd;
-  --ink:#232c26;
-  --muted:#536057;
-  --accent-soft:#dfebdc;
-  --accent-line:#bfcebd;
-  --accent-ink:#31513a;
-  --green:#b8d3b5;
+  --canvas-light:#e1edcf;
+  --bg:#d4e7d7;
+  --canvas-shade:#bddbcf;
+  --sidebar:#e5f0e2;
+  --card:#ebf5e9;
+  --card2:#d9ebda;
+  --line:#b4d0bb;
+  --ink:#20372c;
+  --muted:#435e50;
+  --accent-soft:#b9dfc5;
+  --accent-line:#87b798;
+  --accent-ink:#214e35;
+  --green:#a2cfaf;
   --rose:#d8aeb8;
   --purple:#d0c1df;
-  --amber:#a27836;
+  --amber:#875416;
+  --header:#315d4e;
+  --header-light:#4b7b65;
+  --header-text:#f7fbf4;
+  --header-muted:#e1efdf;
 }
-body[data-workspace="home"]{--bg:#faf6f7;--sidebar:#fdfafb;--card2:#f6edf0;--line:#ecdee3;--accent-soft:#f2dfe5;--accent-line:#debdc8;--accent-ink:#6b3e50;--green:#e0b9c6}
-body[data-workspace="dev"]{--bg:#f4f7fb;--sidebar:#f9fbfd;--card2:#ecf1f7;--line:#dce5ee;--accent-soft:#dce8f5;--accent-line:#bdd0e4;--accent-ink:#35516d;--green:#b7cce4}
-html,body{background:var(--bg);color:var(--ink);font-family:'Segoe UI',Inter,-apple-system,BlinkMacSystemFont,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+:root[data-workspace="home"]{
+  --canvas-light:#f7dfd5;--bg:#efd1dc;--canvas-shade:#e4bfd5;
+  --sidebar:#f5e2e8;--card:#f8e6ed;--card2:#f0d6e2;--line:#dcb6c8;
+  --ink:#422b38;--muted:#684658;--accent-soft:#eac0d2;--accent-line:#cd91ad;
+  --accent-ink:#672e4e;--green:#e1aeca;--header:#773e5c;--header-light:#95576e;
+  --header-text:#fff6fa;--header-muted:#f6e0ea;
+}
+:root[data-workspace="dev"]{
+  --canvas-light:#e1e2f9;--bg:#d1e0f2;--canvas-shade:#b9d9e7;
+  --sidebar:#e0ebf8;--card:#e7effb;--card2:#d7e6f7;--line:#b7cee7;
+  --ink:#243952;--muted:#465d77;--accent-soft:#bfd9f1;--accent-line:#8db3d8;
+  --accent-ink:#234e75;--green:#a9cced;--header:#355781;--header-light:#4b739c;
+  --header-text:#f5faff;--header-muted:#ddebfb;
+}
+html,body{color:var(--ink);font-family:"Segoe UI",Inter,-apple-system,BlinkMacSystemFont,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+html{background:linear-gradient(155deg,var(--canvas-light),var(--bg) 48%,var(--canvas-shade));background-attachment:fixed}
 body{padding:max(10px,env(safe-area-inset-top)) 12px calc(78px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto;position:relative}
 
 .app-shell{position:relative;z-index:2}
@@ -230,11 +249,18 @@ textarea.inp{width:100%;min-height:76px;resize:vertical}
 .drakars-icon{display:inline-block;width:1.2em;height:1.2em;flex:none;vertical-align:-.2em}
 .menu-btn,.close-btn{display:inline-flex;align-items:center;justify-content:center}
 .menu-btn,.ico-pill,.mini-cta,.close-btn,.circle-btn{background:var(--card2)}
-.pc-header{padding:14px;margin-bottom:12px;border-radius:16px}
+.pc-header{padding:14px;margin-bottom:12px;border-radius:16px;background:linear-gradient(118deg,var(--header-light),var(--header) 77%);border-color:var(--header);box-shadow:0 5px 16px rgba(25,46,36,.12)}
+.pc-header .asst-title,.pc-header .menu-btn,.pc-header .ico-pill{color:var(--header-text)}
+.pc-header .status-line,.pc-header .xp-lvl,.pc-header .switch-btn{color:var(--header-muted)}
+.pc-header .menu-btn,.pc-header .ico-pill,.pc-header .avatar-box{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.26)}
+.pc-header .xp-track,.pc-header .switcher{background:rgba(14,23,22,.23);border-color:rgba(255,255,255,.21)}
+.pc-header .switch-btn[aria-pressed="true"]{color:var(--accent-ink)}
+.pc-header :focus-visible{outline-color:var(--header-text)}
+.gallery-photo-card{background:var(--accent-soft);border-color:var(--accent-line)}
 .pc-header .xp-row{margin-top:10px}
 .xp-fill,.vol-fill{background:var(--green)}
-.status-dot{background:#608760}
-.status-dot.off{background:#ad7a34}
+.status-dot{background:#bde7a5}
+.status-dot.off{background:#ffcb85}
 .switcher{margin-top:12px}
 .switch-ind{background:var(--accent-soft);border-color:var(--accent-line);transition:transform .19s ease}
 .switch-btn[aria-pressed="true"]{color:var(--accent-ink)}
@@ -255,7 +281,7 @@ button:disabled{opacity:.65;cursor:wait}
 .gal-folder-cover .drakars-icon,.gal-thumb .drakars-icon{color:var(--accent-ink)}
 .gal-folder-cover img,.gal-thumb img{object-position:center}
 .view-hdr{margin-block:10px 13px}
-#sceneCanvas{filter:saturate(.62) contrast(.88) brightness(1.08)}
+#sceneCanvas{filter:saturate(.87) contrast(.93) brightness(1.05)}
 :focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.drawer-edge{display:block;position:fixed;inset:0 auto 0 0;width:14px;z-index:64}}
 @media (min-width:760px){body{padding-top:24px}.pc-header{padding:16px 18px}.bottom-nav{left:50%;right:auto;width:min(100%,680px);transform:translateX(-50%);border:1px solid var(--line);border-radius:14px 14px 0 0}}

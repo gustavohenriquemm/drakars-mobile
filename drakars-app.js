@@ -1132,7 +1132,11 @@ function isPcOnline() {
 
 // ---------------- Render Header, Drawer & Tabs ----------------
 function renderHeaderAndNav() {
-  document.body.dataset.workspace = mode;
+  const root = document.documentElement;
+  if (root.dataset.workspace !== mode) {
+    root.dataset.workspace = mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(root).getPropertyValue("--header").trim());
+  }
   document.getElementById("headerAvatarBox").innerHTML = renderCompanionSvg(40, mode, activity, reaction, "hdr");
 
   const pcOnline = isPcOnline();
