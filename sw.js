@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drakars-pwa-v14';
+const CACHE_NAME = 'drakars-pwa-v15';
 const PRESERVED_CACHES = new Set([CACHE_NAME, 'drakars-persist-cfg-v1', 'nos-azul-persist-cfg-v1']);
 const ASSETS = [
   './',

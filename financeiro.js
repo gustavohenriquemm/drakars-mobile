@@ -25,6 +25,7 @@
     { key: 'btg', name: 'BTG Pactual', short: 'BTG', bg: '#001E62', fg: '#FFF' },
     { key: 'xp', name: 'XP Investimentos', short: 'XP', bg: '#111111', fg: '#FFCC00' },
     { key: 'mercadopago', name: 'Mercado Pago', short: 'MP', bg: '#009EE3', fg: '#FFF' },
+    { key: 'infinitepay', name: 'InfinitePay', short: 'IP', bg: '#222222', fg: '#FFF' },
     { key: 'picpay', name: 'PicPay', short: 'Pic', bg: '#11C76F', fg: '#FFF' },
     { key: 'sicredi', name: 'Sicredi', short: 'Sicr', bg: '#3FA110', fg: '#FFF' },
     { key: 'sicoob', name: 'Sicoob', short: 'Sicoob', bg: '#003641', fg: '#FFF' },
@@ -48,6 +49,10 @@
     'Educação',
     'Salário',
     'Renda Extra',
+    'Projetos (Contato10)',
+    'Cartão de Crédito',
+    'Dívidas / Renegociação',
+    'Empréstimos / Terceiros',
     'Investimento',
     'Outros',
   ];
@@ -107,7 +112,8 @@
     tab: 'dashboard',
     scope: 'casal', // 'casal' | 'eu' | 'esposa'
     monthKey: currentMonthKey(),
-    syncMode: 'offline', // 'local' | 'cloud' | 'offline'
+    syncMode: 'offline', // 'local' | 'server' | 'cloud' | 'offline'
+    syncError: '', // '' | 'auth' | 'network'
     cloudCreds: loadCloudCreds(),
     search: '',
     txFilterType: 'all',
@@ -413,6 +419,35 @@
   const CACHE_CLOUD_NAME = 'nos-azul-persist-cfg-v1';
   let inFlightActions = 0;
   let lastLocalMutationAt = 0;
+  let viewDraftDirty = false;
+  let drawerDraftDirty = false;
+  let localRefreshTimer = null;
+
+  // Do not replace the DOM or its backing state while someone is editing.
+  function hasPendingEdits() {
+    const modal = document.getElementById('modalRoot');
+    if (modal && modal.querySelector('.modal-card')) return true;
+    const active = document.activeElement;
+    const isEditable = active instanceof HTMLElement &&
+      active.matches('input:not([readonly]):not([type="hidden"]), textarea, select, [contenteditable="true"]') &&
+      Boolean(active.closest('#viewRoot, #drawerBody'));
+    return viewDraftDirty || drawerDraftDirty || isEditable;
+  }
+
+  function canApplyRemoteUpdate() {
+    return inFlightActions === 0 && Date.now() - lastLocalMutationAt >= 6000 && !hasPendingEdits();
+  }
+
+  function trackDraft(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) ||
+        !target.matches('input:not([readonly]):not([type="hidden"]), textarea, select, [contenteditable="true"]') ||
+        target.id === 'txSearchInp' || target.id === 'txTypeSel') return;
+    if (target.closest('#viewRoot')) viewDraftDirty = true;
+    if (target.closest('#drawerBody')) drawerDraftDirty = true;
+  }
+  document.addEventListener('input', trackDraft, true);
+  document.addEventListener('change', trackDraft, true);
 
   function saveCloudCookie(creds) {
     try {
@@ -738,6 +773,7 @@
         accountType: p.accountType || 'checking',
         owner: p.owner || 'casal',
         initialBalance: bal,
+        initialBalancePending: p.initialBalancePending === true || p.initialBalance === '',
         balance: bal,
       };
       const idx = target.bankAccounts.findIndex((a) => a.id === item.id);
@@ -753,8 +789,10 @@
         brand: p.brand || 'mastercard',
         last4: p.last4 || '',
         limitAmount: Number(p.limitAmount) || 0,
+        limitPending: p.limitPending === true || p.limitAmount === '',
         monthUsed: 0,
         closingDay: Number(p.closingDay) || 5,
+        closingPending: p.closingPending === true || p.closingDay === '',
         dueDay: Number(p.dueDay) || 12,
         owner: p.owner || 'casal',
       };
@@ -801,14 +839,22 @@
   }
 
   async function pullServerSync(forceRender = false) {
-    if (!forceRender && (inFlightActions > 0 || Date.now() - lastLocalMutationAt < 6000)) {
+    if (!forceRender && !canApplyRemoteUpdate()) {
       return false;
     }
     try {
       const res = await fetch('/api/sync', { cache: 'no-store' });
-      if (!res.ok) return false;
+      if (!res.ok) {
+        if (res.status === 502) {
+          ui.syncError = 'auth';
+          updateSyncBadge();
+        }
+        return false;
+      }
       const data = await res.json();
       if (!data || !data.configured || !data.state) return false;
+      if (!forceRender && !canApplyRemoteUpdate()) return false;
+      ui.syncError = '';
       appState = normalizeState(data.state);
       try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
       if (!forceRender) renderAll();
@@ -824,10 +870,12 @@
         const res = await fetch(`/api/finance/state?token=${encodeURIComponent(localToken)}`);
         if (res.ok) {
           const data = await res.json();
-          appState = normalizeState(data);
+          const defer = hasPendingEdits();
+          if (!defer) appState = normalizeState(data);
           ui.syncMode = 'local';
+          ui.syncError = '';
           updateSyncBadge();
-          renderAll();
+          if (!defer) renderAll();
           startLocalSse();
           return;
         }
@@ -840,16 +888,22 @@
         if (res.ok) {
           const j = await res.json();
           if (j && j.configured && j.state) {
-            appState = normalizeState(j.state);
-            try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
+            const defer = hasPendingEdits();
+            if (!defer) {
+              appState = normalizeState(j.state);
+              try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
+            }
             ui.syncMode = 'server';
+            ui.syncError = '';
             updateSyncBadge();
-            renderAll();
+            if (!defer) renderAll();
             setInterval(() => {
               if (!document.hidden) void pullServerSync(false);
             }, 12000);
             return;
           }
+        } else if (res.status === 502) {
+          ui.syncError = 'auth';
         }
       } catch {}
     }
@@ -860,9 +914,10 @@
 
     if (ui.cloudCreds) {
       injectDynamicManifest(ui.cloudCreds);
-      const ok = await pullCloudGist(true);
+      const ok = !hasPendingEdits() && await pullCloudGist(true);
       if (ok) {
         ui.syncMode = 'cloud';
+        ui.syncError = '';
         updateSyncBadge();
         renderAll();
         setInterval(() => {
@@ -873,11 +928,11 @@
       // Keep cloud mode active with local cache and keep retrying automatically
       try {
         const saved = JSON.parse(localStorage.getItem(OFFLINE_STORAGE_KEY) || 'null');
-        if (saved) appState = normalizeState(saved);
+        if (saved && !hasPendingEdits()) appState = normalizeState(saved);
       } catch {}
       ui.syncMode = 'cloud';
       updateSyncBadge();
-      renderAll();
+      if (!hasPendingEdits()) renderAll();
       setInterval(() => {
         if (!document.hidden) void pullCloudGist(false);
       }, 15000);
@@ -886,30 +941,41 @@
 
     try {
       const saved = JSON.parse(localStorage.getItem(OFFLINE_STORAGE_KEY) || 'null');
-      if (saved) appState = normalizeState(saved);
+      if (saved && !hasPendingEdits()) appState = normalizeState(saved);
     } catch {}
     ui.syncMode = 'offline';
     updateSyncBadge();
-    renderAll();
+    if (!hasPendingEdits()) renderAll();
   }
 
   function startLocalSse() {
     if (!localToken || typeof EventSource === 'undefined') return;
     const es = new EventSource(`/api/events?token=${encodeURIComponent(localToken)}`);
-    es.addEventListener('update', async () => {
+    const refreshLocal = async () => {
+      if (!canApplyRemoteUpdate()) {
+        if (!localRefreshTimer) localRefreshTimer = setTimeout(() => { localRefreshTimer = null; void refreshLocal(); }, 2000);
+        return;
+      }
       try {
         const res = await fetch(`/api/finance/state?token=${encodeURIComponent(localToken)}`);
         if (res.ok) {
-          appState = normalizeState(await res.json());
+          const state = await res.json();
+          if (!canApplyRemoteUpdate()) {
+            if (!localRefreshTimer) localRefreshTimer = setTimeout(() => { localRefreshTimer = null; void refreshLocal(); }, 2000);
+            return;
+          }
+          appState = normalizeState(state);
           renderAll();
         }
       } catch {}
-    });
+    };
+    es.addEventListener('update', refreshLocal);
+    if (hasPendingEdits()) void refreshLocal();
   }
 
-  async function pullCloudGist(forceRender = false) {
+  async function pullCloudGist(forceRender = false, allowDraft = false) {
     if (!ui.cloudCreds) return false;
-    if (!forceRender && (inFlightActions > 0 || Date.now() - lastLocalMutationAt < 6000)) {
+    if (!forceRender && !canApplyRemoteUpdate()) {
       return false;
     }
     try {
@@ -917,14 +983,21 @@
         cache: 'no-store',
         headers: ghHeaders(ui.cloudCreds.token),
       });
-      if (!res.ok) return false;
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          ui.syncError = 'auth';
+          updateSyncBadge();
+        }
+        return false;
+      }
       const gist = await res.json();
       const content = gist.files && gist.files['drakars-sync.json'] && gist.files['drakars-sync.json'].content;
       if (!content) return false;
-      if (!forceRender && (inFlightActions > 0 || Date.now() - lastLocalMutationAt < 6000)) {
+      if ((!forceRender && !canApplyRemoteUpdate()) || (forceRender && !allowDraft && hasPendingEdits())) {
         return false;
       }
       const parsed = JSON.parse(content);
+      ui.syncError = '';
       appState = normalizeState(parsed);
       try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
       if (!forceRender) renderAll();
@@ -1034,7 +1107,10 @@
     const txt = document.getElementById('syncText');
     if (!dot || !txt) return;
     dot.className = 'sync-dot';
-    if (ui.syncMode === 'local') {
+    if (ui.syncError === 'auth') {
+      dot.classList.add('offline');
+      txt.textContent = 'Token expirado — reconecte';
+    } else if (ui.syncMode === 'local') {
       txt.textContent = 'Conectado ao PC';
     } else if (ui.syncMode === 'server' || ui.syncMode === 'cloud') {
       dot.classList.add('cloud');
@@ -1046,6 +1122,24 @@
   }
 
   // -------------------- Calculations --------------------
+  function isReserveAccount(acc) {
+    const t = String(acc?.accountType || '').toLowerCase();
+    if (t === 'investment' || t === 'savings' || t === 'reserve') return true;
+    return /\b(cofrinho|reserva|cdi|poupan[çc]a|investimento|cdb|tesouro)\b/i.test(String(acc?.name || ''));
+  }
+
+  function isCheckingAccount(acc) {
+    const t = String(acc?.accountType || '').toLowerCase();
+    return t !== 'voucher' && !isReserveAccount(acc);
+  }
+
+  function accountTypeLabel(acc) {
+    const t = String(acc?.accountType || '').toLowerCase();
+    if (t === 'savings') return 'Poupança';
+    if (t === 'investment' || isReserveAccount(acc)) return 'Reserva / Investimento';
+    if (t === 'voucher') return 'Vale / Benefício';
+    return 'Conta Corrente';
+  }
   function getBankBalance(acc) {
     if (typeof acc.balance === 'number' && ui.syncMode === 'local') {
       return acc.balance;
@@ -1098,14 +1192,25 @@
     const totalExpense = txExpense + billsTotal;
     const monthFree = totalIncome - totalExpense;
 
+    const checkingAccounts = appState.bankAccounts.filter(isCheckingAccount);
+    const reserveAccounts = appState.bankAccounts.filter(isReserveAccount);
+
     const totalBanks = appState.bankAccounts.reduce((s, a) => s + getBankBalance(a), 0);
-    const herBanks = appState.bankAccounts
+    const totalCheckingBanks = checkingAccounts.reduce((s, a) => s + getBankBalance(a), 0);
+    const totalReserveBanks = reserveAccounts.reduce((s, a) => s + getBankBalance(a), 0);
+
+    const herCheckingAccounts = checkingAccounts.filter((a) => a.owner === 'esposa');
+    const hisCheckingAccounts = checkingAccounts.filter((a) => a.owner === 'eu');
+
+    const herBanks = herCheckingAccounts.reduce((s, a) => s + getBankBalance(a), 0);
+    const hisBanks = hisCheckingAccounts.reduce((s, a) => s + getBankBalance(a), 0);
+    const herReserveBanks = reserveAccounts
       .filter((a) => a.owner === 'esposa')
       .reduce((s, a) => s + getBankBalance(a), 0);
-    const hisBanks = appState.bankAccounts
+    const hisReserveBanks = reserveAccounts
       .filter((a) => a.owner === 'eu')
       .reduce((s, a) => s + getBankBalance(a), 0);
-    const jointBanks = appState.bankAccounts
+    const jointBanks = checkingAccounts
       .filter((a) => a.owner === 'casal')
       .reduce((s, a) => s + getBankBalance(a), 0);
 
@@ -1125,10 +1230,15 @@
         .filter((t) => t.date.startsWith(mKey) && t.owner === 'eu')
         .reduce((s, t) => s + (t.type === 'income' ? t.amount : t.type === 'expense' ? -t.amount : 0), 0);
 
-    const jointBalance = (appState.bankAccounts.length ? totalBanks : 0) + (jointBanks === totalBanks ? 0 : 0);
-    const heroJoint = appState.bankAccounts.length > 0 ? totalBanks : monthFree;
-    const heroHer = herBanks !== 0 ? herBanks : Math.max(0, herMonthNet);
-    const heroHis = hisBanks !== 0 ? hisBanks : Math.max(0, hisMonthNet);
+    const jointBalance = (checkingAccounts.length ? totalCheckingBanks : 0) + (jointBanks === totalCheckingBanks ? 0 : 0);
+    const heroJoint =
+      checkingAccounts.length > 0
+        ? totalCheckingBanks
+        : appState.bankAccounts.length > 0
+          ? totalBanks
+          : monthFree;
+    const heroHer = herCheckingAccounts.length > 0 ? herBanks : Math.max(0, herMonthNet);
+    const heroHis = hisCheckingAccounts.length > 0 ? hisBanks : Math.max(0, hisMonthNet);
 
     const catMap = {};
     for (const t of mTx) {
@@ -1157,6 +1267,10 @@
       totalExpense,
       monthFree,
       totalBanks,
+      totalCheckingBanks,
+      totalReserveBanks,
+      hisReserveBanks,
+      herReserveBanks,
       heroJoint,
       heroHer,
       heroHis,
@@ -1360,10 +1474,12 @@
       level = 'amber';
       title = 'Informe o valor da compra';
       detail = 'Digite quanto custa para eu calcular o impacto exato nas suas contas e metas.';
-    } else if (met.totalIncome <= 0 && met.totalBanks < amount) {
+    } else if (met.totalIncome <= 0 && met.totalCheckingBanks < amount) {
       level = 'amber';
       title = 'Falta salário ou saldo cadastrado neste mês';
-      detail = `Vocês têm ${fmtBrl(met.totalBanks)} em bancos e R$ 0 de entradas cadastradas em ${formatMonthLabel(
+      detail = `Vocês têm ${fmtBrl(met.totalCheckingBanks)} em conta${
+        met.totalReserveBanks > 0 ? ` (mais ${fmtBrl(met.totalReserveBanks)} em reserva)` : ''
+      } e R$ 0 de entradas cadastradas em ${formatMonthLabel(
         ui.monthKey
       )}. Cadastre seu salário fixo em Planejamento para uma análise exata.`;
     } else if (afterMonth < 0 || cardWarning) {
@@ -1389,7 +1505,7 @@
                 topCat[0]
               )}</strong> (atual ${fmtBrl(topCat[1])}) ou aguardar o próximo salário.`
             : '');
-    } else if (afterMonth < safetyBuffer || (installments === 1 && amount > met.totalBanks && met.totalBanks > 0)) {
+    } else if (afterMonth < safetyBuffer || (installments === 1 && amount > met.totalCheckingBanks && met.totalCheckingBanks > 0)) {
       level = 'amber';
       title = 'Dá para comprar, mas com atenção (leva uma apertada)';
       const betterInst = Math.min(12, Math.max(installments + 2, Math.ceil(amount / Math.max(100, met.monthFree * 0.4))));
@@ -1408,8 +1524,10 @@
       detail = `Mesmo pagando <strong>${fmtBrl(monthlySlice)}/mês</strong>${
         installments > 1 ? ` (${installments}x)` : ' à vista'
       }, ainda sobram <strong>${fmtBrl(afterMonth)}</strong> livres neste mês além de <strong>${fmtBrl(
-        met.totalBanks
-      )}</strong> acumulados em bancos.`;
+        met.totalCheckingBanks
+      )}</strong> em conta${
+        met.totalReserveBanks > 0 ? ` (e <strong>${fmtBrl(met.totalReserveBanks)}</strong> em reserva)` : ''
+      }.`;
     }
 
     return {
@@ -1632,6 +1750,7 @@
 
     return `
       <div class="view-enter" style="display:flex;flex-direction:column;gap:18px">
+        ${appState.bankAccounts.some((account) => account.initialBalancePending) ? '<div class="card" style="color:var(--muted)">Há saldos não informados. Os totais do painel são parciais até que sejam preenchidos.</div>' : ''}
         <!-- Row 1: 3 Hero Wallets -->
         <div class="hero-wallets-grid">
           <div class="wallet-card wallet-joint anim-card delay-1">
@@ -1639,6 +1758,7 @@
               <div class="wallet-label">${ico('users', 15)}<span>Saldo conjunto</span></div>
               <div class="wallet-amount num" data-count-brl="${met.heroJoint}">${esc(fmtBrl(met.heroJoint))}</div>
               <span class="wallet-badge ${met.monthFree < 0 ? 'neg' : ''}">${esc(pctLabel(met.monthFree))}</span>
+              ${met.totalReserveBanks > 0 ? `<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:var(--muted)">Reserva / Invest.: ${esc(fmtBrl(met.totalReserveBanks))}</div>` : ''}
             </div>
             <div class="avatar-editable" data-action="upload-person-photo" data-person="casal" title="Trocar foto do casal">
               <img src="${esc(resolvePersonAvatar('casal'))}" alt="Casal" />
@@ -1653,6 +1773,7 @@
               <span class="wallet-badge ${met.herMonthNet < 0 ? 'neg' : ''}">${esc(
       met.herMonthNet >= 0 ? `+ ${fmtBrl(met.herMonthNet)} no mês` : `${fmtBrl(met.herMonthNet)} no mês`
     )}</span>
+              ${met.herReserveBanks > 0 ? `<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:var(--muted)">Reserva guardada: ${esc(fmtBrl(met.herReserveBanks))}</div>` : ''}
             </div>
             <div class="avatar-editable" data-action="upload-person-photo" data-person="esposa" title="Trocar foto de ${esc(herName)}">
               <img src="${esc(resolvePersonAvatar('esposa'))}" alt="${esc(herName)}" />
@@ -1667,6 +1788,7 @@
               <span class="wallet-badge ${met.hisMonthNet < 0 ? 'neg' : ''}">${esc(
       met.hisMonthNet >= 0 ? `+ ${fmtBrl(met.hisMonthNet)} no mês` : `${fmtBrl(met.hisMonthNet)} no mês`
     )}</span>
+              ${met.hisReserveBanks > 0 ? `<div style="margin-top:6px;font-size:11.5px;font-weight:700;color:var(--muted)">Reserva guardada: ${esc(fmtBrl(met.hisReserveBanks))}</div>` : ''}
             </div>
             <div class="avatar-editable" data-action="upload-person-photo" data-person="eu" title="Trocar foto de ${esc(hisName)}">
               <img src="${esc(resolvePersonAvatar('eu'))}" alt="${esc(hisName)}" />
@@ -1830,13 +1952,14 @@
                   <div class="bank-pill-logo" style="background:${b.bg};color:${b.fg}">${esc(b.short)}</div>
                   <div>
                     <div style="font-weight:800;font-size:15px">${esc(a.name)}</div>
-                    <div style="font-size:12px;color:var(--muted)">${esc(b.name)} • ${esc(resolveOwnerName(a.owner))}</div>
+                    <div style="font-size:12px;color:var(--muted)">${esc(b.name)} • ${esc(accountTypeLabel(a))} • ${esc(resolveOwnerName(a.owner))}</div>
                   </div>
                 </div>
                 <div style="text-align:right">
                   <div class="num" style="font-size:18px;font-weight:800;color:${
                     bal >= 0 ? 'var(--green)' : 'var(--red)'
-                  }">${esc(fmtBrl(bal))}</div>
+                  }">${a.initialBalancePending ? 'Saldo não informado' : esc(fmtBrl(bal))}</div>
+                  <button type="button" class="link-btn" data-action="edit-bank" data-id="${esc(a.id)}">Editar</button>
                   <button type="button" class="link-btn" style="font-size:11px;color:var(--muted)" data-action="delete-bank" data-id="${esc(
                     a.id
                   )}">Remover</button>
@@ -1862,7 +1985,7 @@
               <div class="credit-card-visual" style="background:linear-gradient(135deg, ${b.bg}, #221612)">
                 <div style="display:flex;justify-content:space-between;align-items:center">
                   <span style="font-weight:800;font-size:16px">${esc(c.name)}</span>
-                  <span style="font-size:12px;opacity:.85">${esc(b.name)} •••• ${esc(c.last4 || '0000')}</span>
+                  <span style="font-size:12px;opacity:.85">${esc(b.name)} ${c.last4 ? '•••• ' + esc(c.last4) : '• final não informado'}</span>
                 </div>
                 <div style="margin:18px 0 8px">
                   <div style="font-size:11.5px;opacity:.8">Fatura aberta (${esc(ui.monthKey)})</div>
@@ -1872,8 +1995,9 @@
                   <div style="height:100%;width:${pct}%;background:#FFD6B8;border-radius:999px"></div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;opacity:.9">
-                  <span>Limite: ${esc(fmtBrl(c.limitAmount))} • Fecha dia ${c.closingDay} / Vence ${c.dueDay}</span>
+                  <span>Limite: ${c.limitPending ? 'não informado' : esc(fmtBrl(c.limitAmount))} • Fecha ${c.closingPending ? 'não informado' : 'dia ' + esc(c.closingDay)} / Vence ${esc(c.dueDay)}</span>
                   <div style="display:flex;gap:8px">
+                    <button type="button" class="link-btn" data-action="edit-card" data-id="${esc(c.id)}">Editar</button>
                     <button type="button" style="padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.22);color:#FFF;font-weight:700" data-action="pay-card" data-id="${esc(
                       c.id
                     )}">Pagar fatura</button>
@@ -2380,11 +2504,11 @@
   }
 
   function renderAdvisorContent() {
-    if (ui.drawerOpen) {
+    if (ui.drawerOpen && !drawerDraftDirty) {
       const drw = document.getElementById('drawerBody');
       if (drw) drw.innerHTML = renderAdvisorPanelHtml(true);
     }
-    if (ui.tab === 'assistant') {
+    if (ui.tab === 'assistant' && !viewDraftDirty) {
       const vr = document.getElementById('viewRoot');
       if (vr) vr.innerHTML = `<div class="view-enter">${renderAdvisorPanelHtml(false)}</div>`;
     }
@@ -2426,15 +2550,17 @@
     renderHeader();
     const root = document.getElementById('viewRoot');
     if (!root) return;
-    if (ui.tab === 'dashboard') root.innerHTML = renderDashboard();
-    else if (ui.tab === 'transactions') root.innerHTML = renderTransactions();
-    else if (ui.tab === 'accounts') root.innerHTML = renderAccounts();
-    else if (ui.tab === 'goals') root.innerHTML = renderGoals();
-    else if (ui.tab === 'planning') root.innerHTML = renderPlanning();
-    else if (ui.tab === 'calendar') root.innerHTML = renderCalendar();
-    else if (ui.tab === 'reports') root.innerHTML = renderReports();
-    else if (ui.tab === 'assistant') root.innerHTML = `<div class="view-enter">${renderAdvisorPanelHtml(false)}</div>`;
-    else if (ui.tab === 'settings') root.innerHTML = renderSettings();
+    if (!viewDraftDirty) {
+      if (ui.tab === 'dashboard') root.innerHTML = renderDashboard();
+      else if (ui.tab === 'transactions') root.innerHTML = renderTransactions();
+      else if (ui.tab === 'accounts') root.innerHTML = renderAccounts();
+      else if (ui.tab === 'goals') root.innerHTML = renderGoals();
+      else if (ui.tab === 'planning') root.innerHTML = renderPlanning();
+      else if (ui.tab === 'calendar') root.innerHTML = renderCalendar();
+      else if (ui.tab === 'reports') root.innerHTML = renderReports();
+      else if (ui.tab === 'assistant') root.innerHTML = `<div class="view-enter">${renderAdvisorPanelHtml(false)}</div>`;
+      else if (ui.tab === 'settings') root.innerHTML = renderSettings();
+    }
 
     animateCounters();
     if (ui.drawerOpen) renderAdvisorContent();
@@ -2564,79 +2690,92 @@
     `);
   }
 
-  function openBankModal() {
+  function openBankModal(existing = null) {
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <h3 class="serif-display" style="font-size:20px">Adicionar Conta Bancária</h3>
         <button type="button" data-action="close-modal">${ico('close', 16)}</button>
       </div>
       <form data-action="submit-bank" style="display:flex;flex-direction:column;gap:10px">
+        <input type="hidden" name="id" value="${esc(existing?.id || '')}" />
         <div>
           <label class="field-label">Banco</label>
           <select name="bankKey" class="input">
-            ${BANKS.map((b) => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join('')}
+            ${BANKS.map((b) => `<option value="${esc(b.key)}" ${existing?.bankKey === b.key ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
           </select>
         </div>
         <div>
           <label class="field-label">Apelido da Conta</label>
-          <input name="name" required class="input" placeholder="Ex: Nubank Conta Conjunta" />
+          <input name="name" required class="input" value="${esc(existing?.name || '')}" placeholder="Ex: Nubank Conta Conjunta" />
         </div>
         <div class="grid-2">
           <div>
             <label class="field-label">Titular</label>
             <select name="owner" class="input">
-              <option value="casal">Casal</option>
-              <option value="eu">${esc(appState.userName || 'Ele')}</option>
-              <option value="esposa">${esc(appState.partnerName || 'Ela')}</option>
+              <option value="casal" ${existing?.owner === 'casal' ? 'selected' : ''}>Casal</option>
+              <option value="eu" ${existing?.owner === 'eu' ? 'selected' : ''}>${esc(appState.userName || 'Ele')}</option>
+              <option value="esposa" ${existing?.owner === 'esposa' ? 'selected' : ''}>${esc(appState.partnerName || 'Ela')}</option>
             </select>
           </div>
           <div>
-            <label class="field-label">Saldo Atual (R$)</label>
-            <input name="initialBalance" type="number" step="0.01" class="input" value="0" />
+            <label class="field-label">Saldo inicial (R$)</label>
+            <input name="initialBalance" type="number" step="0.01" class="input" placeholder="Não informado" value="${existing && !existing.initialBalancePending ? esc(existing.initialBalance) : ''}" />
           </div>
+        </div>
+        <div>
+          <label class="field-label">Tipo de Conta</label>
+          <select name="accountType" class="input">
+            <option value="checking" ${!existing?.accountType || existing.accountType === 'checking' ? 'selected' : ''}>Conta Corrente</option>
+            <option value="investment" ${existing?.accountType === 'investment' ? 'selected' : ''}>Reserva / Investimento</option>
+            <option value="savings" ${existing?.accountType === 'savings' ? 'selected' : ''}>Poupança</option>
+            <option value="voucher" ${existing?.accountType === 'voucher' ? 'selected' : ''}>Vale / Benefício</option>
+          </select>
         </div>
         <button type="submit" class="btn-primary" style="justify-content:center;margin-top:6px">Salvar Conta</button>
       </form>
     `);
   }
 
-  function openCardModal() {
+  function openCardModal(existing = null) {
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <h3 class="serif-display" style="font-size:20px">Adicionar Cartão de Crédito</h3>
         <button type="button" data-action="close-modal">${ico('close', 16)}</button>
       </div>
       <form data-action="submit-card" style="display:flex;flex-direction:column;gap:10px">
+        <input type="hidden" name="id" value="${esc(existing?.id || '')}" />
+        <input type="hidden" name="owner" value="${esc(existing?.owner || ui.scope || 'casal')}" />
+        <input type="hidden" name="brand" value="${esc(existing?.brand || 'other')}" />
         <div class="grid-2">
           <div>
             <label class="field-label">Banco</label>
             <select name="bankKey" class="input">
-              ${BANKS.map((b) => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join('')}
+              ${BANKS.map((b) => `<option value="${esc(b.key)}" ${existing?.bankKey === b.key ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
             </select>
           </div>
           <div>
             <label class="field-label">Nome do Cartão</label>
-            <input name="name" required class="input" placeholder="Ex: Ultravioleta" />
+            <input name="name" required class="input" value="${esc(existing?.name || '')}" placeholder="Ex: Ultravioleta" />
           </div>
         </div>
         <div class="grid-2">
           <div>
             <label class="field-label">Limite (R$)</label>
-            <input name="limitAmount" type="number" step="0.01" required class="input" placeholder="5000" />
+            <input name="limitAmount" type="number" step="0.01" class="input" placeholder="Não informado" value="${existing && !existing.limitPending ? esc(existing.limitAmount) : ''}" />
           </div>
           <div>
             <label class="field-label">Final (4 dígitos)</label>
-            <input name="last4" maxlength="4" class="input" placeholder="1234" />
+            <input name="last4" maxlength="4" class="input" value="${esc(existing?.last4 || '')}" placeholder="1234" />
           </div>
         </div>
         <div class="grid-2">
           <div>
             <label class="field-label">Dia Fechamento</label>
-            <input name="closingDay" type="number" min="1" max="31" class="input" value="5" />
+            <input name="closingDay" type="number" min="1" max="31" class="input" placeholder="Não informado" value="${existing && !existing.closingPending ? esc(existing.closingDay) : ''}" />
           </div>
           <div>
             <label class="field-label">Dia Vencimento</label>
-            <input name="dueDay" type="number" min="1" max="31" class="input" value="12" />
+            <input name="dueDay" type="number" min="1" max="31" class="input" value="${esc(existing?.dueDay || 12)}" />
           </div>
         </div>
         <button type="submit" class="btn-primary" style="justify-content:center;margin-top:6px">Salvar Cartão</button>
@@ -2729,6 +2868,7 @@
     if (navEl) {
       const t = navEl.getAttribute('data-nav') || navEl.getAttribute('data-tab');
       if (t) {
+        viewDraftDirty = false;
         ui.tab = t;
         document.getElementById('sidebar')?.classList.remove('open');
         renderAll();
@@ -2738,6 +2878,7 @@
 
     const scopeEl = target.closest('[data-scope]');
     if (scopeEl) {
+      viewDraftDirty = false;
       ui.scope = scopeEl.getAttribute('data-scope') || 'casal';
       renderAll();
       return;
@@ -2756,8 +2897,12 @@
       openGoalModal();
     } else if (act === 'open-bank-modal') {
       openBankModal();
+    } else if (act === 'edit-bank') {
+      openBankModal(appState.bankAccounts.find((item) => item.id === id));
     } else if (act === 'open-card-modal') {
       openCardModal();
+    } else if (act === 'edit-card') {
+      openCardModal(appState.creditCards.find((item) => item.id === id));
     } else if (act === 'open-salary-modal') {
       openSalaryModal();
     } else if (act === 'open-bill-modal') {
@@ -2845,6 +2990,8 @@
       ui.sim.cardId = document.getElementById(`${px}SimCard`)?.value || '';
       ui.sim.method = ui.sim.cardId || Number(ui.sim.installments) > 1 ? 'credit' : 'pix';
       ui.simResult = evaluateSimulation(ui.sim);
+      if (px === 'drw') drawerDraftDirty = false;
+      else viewDraftDirty = false;
       renderAdvisorContent();
     } else if (act === 'quick-ask') {
       const q = actEl.getAttribute('data-q') || '';
@@ -2853,6 +3000,7 @@
       const brand = document.getElementById('cfgBrandInp')?.value?.trim() || 'Nós no Azul';
       const his = document.getElementById('cfgHisInp')?.value?.trim() || 'Você';
       const her = document.getElementById('cfgHerInp')?.value?.trim() || 'Esposa';
+      viewDraftDirty = false;
       await dispatchAction('update_finance_profile', {
         financeBrandName: brand,
         userName: his,
@@ -2877,8 +3025,9 @@
       if (!gistId || !token) return toast('Preencha o Gist ID e o Token.');
       ui.cloudCreds = { gistId, token };
       localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(ui.cloudCreds));
-      const ok = await pullCloudGist(true);
+      const ok = await pullCloudGist(true, true);
       if (ok) {
+        viewDraftDirty = false;
         ui.syncMode = 'cloud';
         updateSyncBadge();
         renderAll();
@@ -2903,6 +3052,8 @@
       const inp = document.getElementById(`${px}AskInp`);
       const q = inp ? inp.value : '';
       if (inp) inp.value = '';
+      if (px === 'drw') drawerDraftDirty = false;
+      else viewDraftDirty = false;
       await handleAskAdvisor(q);
       return;
     }
@@ -2918,11 +3069,11 @@
       launchConfetti();
       toast('Meta criada!');
     } else if (act === 'submit-bank') {
-      await dispatchAction('save_bank', obj);
+      await dispatchAction('save_bank', { ...obj, initialBalancePending: obj.initialBalance === '' });
       closeModal();
       toast('Banco adicionado!');
     } else if (act === 'submit-card') {
-      await dispatchAction('save_card', obj);
+      await dispatchAction('save_card', { ...obj, limitPending: obj.limitAmount === '', closingPending: obj.closingDay === '' });
       closeModal();
       toast('Cartão adicionado!');
     } else if (act === 'submit-salary') {
@@ -2941,7 +3092,14 @@
     if (!(t instanceof HTMLElement)) return;
     if (t.id === 'txSearchInp') {
       ui.search = t.value;
+      const start = t.selectionStart;
+      const end = t.selectionEnd;
       renderAll();
+      const replacement = document.getElementById('txSearchInp');
+      if (replacement instanceof HTMLInputElement) {
+        replacement.focus();
+        if (start !== null && end !== null) replacement.setSelectionRange(start, end);
+      }
     }
   });
 
@@ -2977,6 +3135,7 @@
   });
   document.getElementById('newTxTopBtn')?.addEventListener('click', openTxModal);
   document.getElementById('coupleAvatarBtn')?.addEventListener('click', () => {
+    viewDraftDirty = false;
     ui.tab = 'settings';
     renderAll();
   });
@@ -2986,6 +3145,7 @@
     renderAdvisorContent();
   });
   document.getElementById('closeAdvisorBtn')?.addEventListener('click', () => {
+    drawerDraftDirty = false;
     ui.drawerOpen = false;
     document.getElementById('advisorDrawer')?.classList.add('hidden');
   });

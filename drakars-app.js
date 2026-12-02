@@ -1046,6 +1046,10 @@ function renderHeaderAndNav() {
     .join("");
 }
 
+function getNosNoAzulBase(d) {
+  return String((d && d.nosNoAzulUrl) || "https://nos-no-azul-ecru.vercel.app").trim().replace(/\/+$/, "");
+}
+
 // ---------------- Render All 21 Views ----------------
 function renderMain() {
   const el = document.getElementById("mainView");
@@ -1109,8 +1113,8 @@ function renderMain() {
             </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
-            <a class="mini-cta" style="background:rgba(244,63,94,.24);color:#FECDD3" data-keep-hash href="./financeiro.html">Espelho ↗</a>
-            <a class="mini-cta" data-keep-hash href="./gasto.html">+ Gasto</a>
+            <a class="mini-cta" style="background:rgba(244,63,94,.24);color:#FECDD3" data-keep-hash href="${esc(getNosNoAzulBase(d))}/">Espelho ↗</a>
+            <a class="mini-cta" data-keep-hash href="${esc(getNosNoAzulBase(d))}/gasto.html">+ Gasto</a>
           </div>
         </div>
         <div class="dash-card" onclick="setSubTab('calendar')" style="cursor:pointer">
@@ -1725,8 +1729,8 @@ function renderMain() {
     bodyHtml = `
       <div class="view-hdr"><div><div class="view-title">💰 Nós no Azul (${month})</div><div class="view-sub">Você &amp; ${esc(partner)} • Gestão do casal</div></div></div>
       <div style="display:flex;gap:8px;margin-bottom:10px">
-        <a class="btn-go btn-rose" style="flex:1" data-keep-hash href="./gasto.html">💸 Lançar Gasto</a>
-        <a class="btn-go" style="flex:1;background:#1D2128;color:#fff;border:1px solid rgba(255,255,255,.15)" data-keep-hash href="./financeiro.html">📊 Nós no Azul Completo ↗</a>
+        <a class="btn-go btn-rose" style="flex:1" data-keep-hash href="${esc(getNosNoAzulBase(d))}/gasto.html">💸 Lançar Gasto</a>
+        <a class="btn-go" style="flex:1;background:#1D2128;color:#fff;border:1px solid rgba(255,255,255,.15)" data-keep-hash href="${esc(getNosNoAzulBase(d))}/">📊 Nós no Azul Completo ↗</a>
       </div>
       <div class="kpi-grid">
         <div class="kpi-box"><div class="kpi-lbl">Entradas</div><div class="kpi-val" style="color:#9AF549">${fmtBrl(inc)}</div></div>
@@ -1734,7 +1738,12 @@ function renderMain() {
         <div class="kpi-box"><div class="kpi-lbl">Saldo Livre</div><div class="kpi-val" style="color:${bal >= 0 ? "#9AF549" : "#F87171"}">${fmtBrl(bal)}</div></div>
       </div>
       ${banks.length || cards.length ? `<div class="card"><div class="panel-hdr"><span>Contas &amp; Cartões</span></div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
-        ${banks.map((b) => `<div style="min-width:130px;background:var(--card2);border-left:4px solid ${BANK_COLORS[b.bankKey] || "#7EE823"};border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700">${esc(b.name)}</div><div style="font-size:13px;font-weight:800;color:#9AF549;margin-top:2px">${fmtBrl(b.balance)}</div></div>`).join("")}
+        ${banks.map((b) => {
+          const isRes = b.accountType === "investment" || b.accountType === "savings" || /cofrinho|reserva|cdi|poupan/i.test(b.name || "");
+          const isVr = b.accountType === "voucher";
+          const tag = isRes ? `<div style="font-size:9.5px;color:#FCD34D;margin-top:2px">Reserva / Invest.</div>` : isVr ? `<div style="font-size:9.5px;color:#A7F3D0;margin-top:2px">Vale / Crédito</div>` : `<div style="font-size:9.5px;color:var(--muted);margin-top:2px">Conta Corrente</div>`;
+          return `<div style="min-width:130px;background:var(--card2);border-left:4px solid ${BANK_COLORS[b.bankKey] || "#7EE823"};border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700">${esc(b.name)}</div>${tag}<div style="font-size:13px;font-weight:800;color:#9AF549;margin-top:2px">${fmtBrl(b.balance)}</div></div>`;
+        }).join("")}
         ${cards.map((c) => `<div style="min-width:135px;background:var(--card2);border-left:4px solid ${BANK_COLORS[c.bankKey] || "#FB7185"};border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700">${esc(c.name)}</div><div style="font-size:12px;font-weight:700;color:#FDA4AF;margin-top:2px">Fat: ${fmtBrl(c.monthUsed)}</div></div>`).join("")}
       </div></div>` : ""}
       ${goals.length ? `<div class="card"><div class="panel-hdr"><span>Metas do Casal</span></div>${goals.map((g) => {
