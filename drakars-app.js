@@ -8,7 +8,7 @@ const BANK_COLORS = { nubank:"#820AD1", itau:"#EC7000", bradesco:"#CC092F", sant
 
 const THEMES = {
   work: {
-    label: "Trabalho CDHU", badge: "💼 Trabalho CDHU",
+    label: "Trabalho CDHU", badge: "🐍 Sonserina • Trabalho CDHU",
     sub: "Sistemas CDHU, produtividade & Meu PC",
     ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(126,232,35,.16), rgba(16,185,129,.05) 48%, transparent 74%)",
     sidebarWash: "radial-gradient(circle at 50% 0%, rgba(126,232,35,.16), transparent 68%)",
@@ -17,7 +17,7 @@ const THEMES = {
     activeText: "#9AF549", badgeBg: "background:#233217;border-color:rgba(126,232,35,.35);color:#9AF549",
   },
   home: {
-    label: "Modo Home", badge: "🏠 Home • Casal",
+    label: "Modo Home", badge: "🦁 Grifinória • Modo Home",
     sub: "Finanças do casal, calendário, compras & Hogwarts 2D",
     ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(251,113,133,.19), rgba(245,158,11,.05) 48%, transparent 74%)",
     sidebarWash: "radial-gradient(circle at 50% 0%, rgba(251,113,133,.18), transparent 68%)",
@@ -26,13 +26,13 @@ const THEMES = {
     activeText: "#FDA4AF", badgeBg: "background:#351A2A;border-color:rgba(251,113,133,.35);color:#FDA4AF",
   },
   dev: {
-    label: "Dev Studio", badge: "🚀 Dev Studio • Sites & Leads",
+    label: "Dev Studio", badge: "🦅 Corvinal • Dev Studio",
     sub: "Ideias de Reels, Portfólio de sites, Contato10 & propostas",
-    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(168,85,247,.22), rgba(56,189,248,.07) 48%, transparent 74%)",
-    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(168,85,247,.22), transparent 68%)",
-    wave: "linear-gradient(110deg, transparent 0%, rgba(168,85,247,.30) 45%, rgba(56,189,248,.22) 55%, transparent 100%)",
-    indBg: "linear-gradient(135deg,#321952,#1A284A)", indBorder: "rgba(168,85,247,.60)", indGlow: "0 0 14px rgba(168,85,247,.34)",
-    activeText: "#D8B4FE", badgeBg: "background:#2A1842;border-color:rgba(168,85,247,.40);color:#D8B4FE",
+    ambient: "radial-gradient(ellipse 85% 55% at 50% -12%, rgba(56,189,248,.22), rgba(37,99,235,.08) 48%, transparent 74%)",
+    sidebarWash: "radial-gradient(circle at 50% 0%, rgba(56,189,248,.22), transparent 68%)",
+    wave: "linear-gradient(110deg, transparent 0%, rgba(56,189,248,.30) 45%, rgba(37,99,235,.22) 55%, transparent 100%)",
+    indBg: "linear-gradient(135deg,#1E3A8A,#172554)", indBorder: "rgba(56,189,248,.62)", indGlow: "0 0 14px rgba(56,189,248,.34)",
+    activeText: "#7DD3FC", badgeBg: "background:#162544;border-color:rgba(56,189,248,.42);color:#7DD3FC",
   }
 };
 
@@ -44,27 +44,41 @@ const SCENES_HP = [
   { id: "greathall", label: "🕯️ Salão Principal" },
   { id: "commonroom", label: "🔥 Sala Comunal" },
 ];
-const SCENES_DANY = [
-  { id: "dragonstone", label: "🐉 Pedra do Dragão" },
-  { id: "cliffs", label: "🌅 Penhascos" },
-  { id: "warroom", label: "🗺️ Mesa Estratégia" },
-  { id: "chambers", label: "🕯️ Aposentos" },
-];
 
-const WORK_QUOTES = {
-  dragon: ["Bom garoto, Drogon!", "Sem fogo no PC, Drogon!", "Hora do carinho!"],
-  coffee: ["Pausa pro cafezinho!", "Café quentinho, Chefe!", "Mais energia pra TI!"],
-  sleep: ["Zzz... sonhando com dragões...", "Só um cochilinho..."],
-  patrol: ["Bebe água, Chefe!", "Tudo sob controle!", "De olho nos chamados!"],
-  poke: ["Hã?! Opa, foco total!", "Pronta pra ajudar na CDHU!", "Oi Gustavo!"],
+const HOUSE_COLORS = {
+  work: { id: "slytherin", ribbonPrimary: "#15803D", ribbonTrim: "#E2E8F0", glowColor: "#4ADE80", name: "Sonserina" },
+  home: { id: "gryffindor", ribbonPrimary: "#BE123C", ribbonTrim: "#FBBF24", glowColor: "#F59E0B", name: "Grifinória" },
+  dev:  { id: "ravenclaw", ribbonPrimary: "#1D4ED8", ribbonTrim: "#D97706", glowColor: "#38BDF8", name: "Corvinal" },
 };
-const HAT_QUOTES = {
-  spell: ["Lumos! Ideia brilhante!", "Hmm... muita ambição!", "Magia nos projetos!"],
-  coffee: ["Chá flutuante!", "Cafezinho mágico!", "Energia bruxa!"],
-  sleep: ["Zzz... Hogwarts dormindo...", "Só um cochilinho..."],
-  patrol: ["Bebe água, Chefe!", "Qual casa hoje?", "De olho nas metas!"],
-  poke: ["Grifinória na produtividade!", "Não me aperte, humano!", "Expresso 9¾ esperando!"],
+
+const HOUSE_QUOTES = {
+  work: {
+    patrol: ["Sonserina na área!", "De olho nos chamados CDHU!", "Bebe água, Chefe!", "Tudo sob controle!"],
+    coffee: ["Cafezinho na masmorra!", "Energia para o trabalho!", "Pausa rápida pro café!"],
+    spell: ["Ambição e precisão!", "Feitiço de produtividade!", "Foco total na entrega!"],
+    reading: ["Revisando sistemas CDHU!", "Anotando melhorias..."],
+    sleep: ["Zzz... dormindo em Sonserina...", "Só um cochilinho..."],
+    poke: ["Sonserina!", "Oi Gustavo, foco total!", "Ei, cuidado com a aba do chapéu!"],
+  },
+  home: {
+    patrol: ["Coragem Grifinória!", "Torre protegida, Chefe!", "Lembre de beber água!"],
+    coffee: ["Café quentinho na Torre!", "Pausa aconchegante!", "Chá flutuante mágico!"],
+    spell: ["Lumos! Casa organizada!", "Magia no lar & finanças!"],
+    reading: ["Conferindo metas do casal!", "Calendário em dia..."],
+    sleep: ["Zzz... Hogwarts dormindo...", "Boa noite, Torre Comunal..."],
+    poke: ["Grifinória?!", "Oi Chefe! Expresso 9¾ esperando!", "Não me aperte, humano!"],
+  },
+  dev: {
+    patrol: ["Sabedoria de Corvinal!", "De olho em novos clientes!", "Ideias brilhando hoje!"],
+    coffee: ["Café pra codar sites!", "Mente afiada no Dev Studio!"],
+    spell: ["Lumos Maxima no código!", "Magia nos projetos web!"],
+    reading: ["Estudando Reels virais!", "Analisando portfólio..."],
+    sleep: ["Zzz... sonhando com deploys...", "Torre da Corvinal em paz..."],
+    poke: ["Corvinal!", "Nova ideia de site, Chefe?", "Estou calculando os pixels!"],
+  },
 };
+
+const DEFAULT_GAL_FOLDERS = ["Nail Design", "Hamburgueria", "Clínicas", "Sites", "Referências"];
 
 const REEL_ORDER = ["ideia", "roteiro", "gravando", "editando", "postado"];
 const REEL_META = {
@@ -90,20 +104,24 @@ let uiState = {
   leadFilter: "all", leadForm: false, leadEditId: null,
   projCat: "Todos", projSearch: "", projForm: false, projExpanded: {},
   snipSearch: "", snipForm: false, snipEditId: null,
-  clipSearch: "", galSearch: "", shopCat: "Todos",
+  clipSearch: "", galSearch: "", galFolder: null, galNewFolder: false, shopCat: "Todos",
   routineForm: false, sysForm: false,
 };
 
 function getParam(k) { return new URLSearchParams(location.search).get(k); }
-const pPet = getParam("pet"), pScene = getParam("scene"), pTab = getParam("tab");
-if (pPet === "dany") mode = "work";
-else if (pPet === "hat") mode = localStorage.getItem(MOD_KEY) === "dev" ? "dev" : "home";
+const pHouse = getParam("house"), pScene = getParam("scene"), pTab = getParam("tab");
+if (pHouse === "slytherin") mode = "work";
+else if (pHouse === "ravenclaw") mode = "dev";
+else if (pHouse === "gryffindor") mode = "home";
 else mode = localStorage.getItem(MOD_KEY) || "work";
-if (pScene && [...SCENES_HP, ...SCENES_DANY].some((s) => s.id === pScene)) currentScene = pScene;
-else currentScene = localStorage.getItem(SCENE_KEY) || (mode === "work" ? "dragonstone" : "station");
+if (pScene && SCENES_HP.some((s) => s.id === pScene)) currentScene = pScene;
+else {
+  const savedScene = localStorage.getItem(SCENE_KEY);
+  currentScene = SCENES_HP.some((s) => s.id === savedScene) ? savedScene : "station";
+}
 if (pTab) subTab = pTab;
 
-function getPetForMode(m) { return m === "work" ? "dany" : "hat"; }
+function getHouseForMode(m) { return (HOUSE_COLORS[m] || HOUSE_COLORS.home).id; }
 function fmtBrl(n) { return Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
 function esc(s) { return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
 function fmtSec(sec) {
@@ -256,33 +274,28 @@ async function pushOp(type, payload, mutateLocal, toastMsg) {
   try { await patchGist(fresh); } catch { showToast("Salvo localmente; sincronizando ao retomar rede."); }
 }
 
-// ---------------- Exact PC 2D SVG Renderer ----------------
+// ---------------- Exact PC 2D Sorting Hat SVG Renderer ----------------
 function renderCompanionSvg(size, wsMode, act, react, uid) {
-  const isHat = wsMode === "home" || wsMode === "dev";
-  const isDev = wsMode === "dev";
+  const hc = HOUSE_COLORS[wsMode] || HOUSE_COLORS.home;
+  const glowColor = hc.glowColor, ribbonPrimary = hc.ribbonPrimary, ribbonTrim = hc.ribbonTrim;
   const isAsleep = act === "sleep" && react === "idle";
   const startled = react === "startled";
   const svgW = Math.round(size * 1.14), svgH = size;
-  const motionCls = startled ? "avatar-startled-jump" : isAsleep ? "avatar-sleep-breathe" : act === "coffee" ? "companion-coffee-sip" : act === "dragon" ? "companion-dragon-play" : act === "spell" ? "avatar-magic-pulse" : isHat ? "sorting-hat-hop" : "daenerys-bob";
+  const motionCls = startled ? "avatar-startled-jump" : isAsleep ? "avatar-sleep-breathe" : act === "coffee" ? "companion-coffee-sip" : act === "spell" ? "avatar-magic-pulse" : "sorting-hat-hop";
 
-  if (isHat) {
-    const glowColor = isDev ? "#C084FC" : "#F59E0B", ribbonPrimary = isDev ? "#7C3AED" : "#BE123C", ribbonTrim = isDev ? "#38BDF8" : "#FBBF24";
-    const cone = isAsleep ? "M21 63L26 39C28 31 38 28 53 31C58 32 62 36 58 41C55 44 50 42 49 47L59 63C49 65.5 31 65.5 21 63Z" : "M21 63L26 36C27 25 35 15 46 9C52 6 58 8 55 15C53 19 48 22 50 29L59 63C49 65.5 31 65.5 21 63Z";
-    const brows = startled ? `<path d="M27 33.5Q32.5 29 38 34" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/><path d="M53 33.5Q47.5 29 42 34" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/>` : `<path d="M27.5 36.5C32 38.8 35.5 40.5 39 39" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/><path d="M52.5 36.5C48 38.8 44.5 40.5 41 39" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/>`;
-    const eyes = isAsleep ? `<g stroke="#1E0E04" stroke-width="2.1" stroke-linecap="round"><path d="M30 43Q33.5 45.5 37 43"/><path d="M43 43Q46.5 45.5 50 43"/></g>` : startled ? `<g><circle cx="33.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="46.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="33.5" cy="41.5" r="1.5" fill="#180C04"/><circle cx="46.5" cy="41.5" r="1.5" fill="#180C04"/></g>` : `<g class="drakars-eye-blink"><ellipse cx="33.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="46.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="33.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><ellipse cx="46.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><circle cx="34.1" cy="41.2" r="0.6" fill="#FFF"/><circle cx="47.1" cy="41.2" r="0.6" fill="#FFF"/></g>`;
-    const mouth = startled ? `<ellipse cx="40" cy="51.5" rx="4.2" ry="4.6" fill="#1D0E05" stroke="#2E1809" stroke-width="1.2"/>` : isAsleep ? `<circle cx="40" cy="51" r="2.2" fill="#1D0E05"/>` : `<path d="M29 49.5C34 53.5 46 53.5 51 49.5C47 56 33 56 29 49.5Z" fill="#1D0E05" stroke="#2E1809" stroke-width="1.1"/>`;
-    const prop = act === "spell" && !isAsleep ? `<g><line x1="65" y1="62" x2="82" y2="38" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/><circle cx="83" cy="36" r="3" fill="${ribbonTrim}"/><path d="M74 22L75.5 25.5L79 27L75.5 28.5L74 32L72.5 28.5L69 27L72.5 25.5Z" fill="${ribbonTrim}" class="sorting-sparkle"/><path d="M84 48L85.2 50.5L87.8 51.5L85.2 52.5L84 55L82.8 52.5L80.2 51.5L82.8 50.5Z" fill="#FDE68A" class="sorting-sparkle"/></g>` : act === "coffee" && !isAsleep ? `<g><rect x="69" y="50" width="14" height="12" rx="3" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/><path d="M83 53C87 53 87 59 83 59" stroke="#FDE68A" stroke-width="1.8" fill="none"/><rect x="71" y="51.5" width="10" height="2.4" rx="1" fill="#78350F"/><path d="M73 46Q75 42 73 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/><path d="M78 46Q80 42 78 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/></g>` : "";
-    const zzz = isAsleep ? `<g fill="#E2E8F0" font-family="sans-serif" font-weight="800" class="sleep-zzz"><text x="65" y="25" font-size="8">z</text><text x="72" y="19" font-size="10" opacity=".9">Z</text></g>` : "";
-    return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 96 84" fill="none" class="${motionCls}"><defs><linearGradient id="hl${uid}" x1="18" y1="10" x2="62" y2="74" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#9C6635"/><stop offset="50%" stop-color="#663D1B"/><stop offset="100%" stop-color="#2B1608"/></linearGradient><linearGradient id="hb${uid}" x1="10" y1="64" x2="72" y2="75" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#3B210E"/><stop offset="50%" stop-color="#7A4C24"/><stop offset="100%" stop-color="#281407"/></linearGradient></defs><ellipse cx="40" cy="75" rx="26" ry="5" fill="#000" opacity=".45"/><path d="M11 66C20 58 60 58 69 66C63 74.5 17 74.5 11 66Z" fill="url(#hb${uid})" stroke="#241206" stroke-width="1.5"/><path d="M16 66.5C28 62 52 62 64 66.5" stroke="#9E6A3A" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><path d="${cone}" fill="url(#hl${uid})" stroke="#241206" stroke-width="1.5" stroke-linejoin="round"/><path d="M22.2 57.5C32 60 48 60 57.8 57.5L59 62C48 64.5 32 64.5 21 62Z" fill="${ribbonPrimary}"/><path d="M22 58C32 60.4 48 60.4 58 58" stroke="${ribbonTrim}" stroke-width="1.3" stroke-linecap="round"/><path d="M35 20L40 24M37 26L42 22" stroke="#D4AA7D" stroke-width="1.1" stroke-linecap="round" opacity=".7"/><rect x="44" y="29" width="7" height="5.5" rx="1.2" transform="rotate(14 44 29)" fill="#6E4420" stroke="#3B210E" stroke-width="0.9"/>${brows}${eyes}${mouth}${prop}${zzz}</svg>`;
-  }
-
-  const showDragon = act === "dragon" && !isAsleep, showCoffee = act === "coffee" && !isAsleep;
-  const leftArm = startled ? "M23 39L11 32C10 31 10.5 29 12 29.5L25 36Z" : "M23 39L16 52C15 53.5 16 55 17.5 55C18.8 55 19.6 54.3 20.5 53L26 43Z";
-  const rightArm = startled ? "M45 39L57 32C58 31 57.5 29 56 29.5L43 36Z" : showDragon || showCoffee ? "M45 39L58 45C59.5 45.8 59.5 48 58 48.5C56.8 49 55.8 48.6 54.5 48L43 43Z" : "M45 39L52 52C53 53.5 52 55 50.5 55C49.2 55 48.4 54.3 47.5 53L42 43Z";
-  const eyes = isAsleep ? `<g stroke="#334155" stroke-width="1.6" stroke-linecap="round"><path d="M26.8 24Q29.2 26 31.6 24"/><path d="M36.4 24Q38.8 26 41.2 24"/></g>` : startled ? `<g><circle cx="29.2" cy="23.5" r="2.9" fill="#FFF" stroke="#1E293B" stroke-width=".7"/><circle cx="38.8" cy="23.5" r="2.9" fill="#FFF" stroke="#1E293B" stroke-width=".7"/><circle cx="29.2" cy="23.5" r="1.2" fill="#0F172A"/><circle cx="38.8" cy="23.5" r="1.2" fill="#0F172A"/></g>` : `<g class="drakars-eye-blink"><ellipse cx="29.2" cy="23.6" rx="2.1" ry="2.4" fill="#8B5CF6"/><ellipse cx="38.8" cy="23.6" rx="2.1" ry="2.4" fill="#8B5CF6"/><circle cx="29.2" cy="23.8" r="1" fill="#1E1B4B" opacity=".65"/><circle cx="38.8" cy="23.8" r="1" fill="#1E1B4B" opacity=".65"/><circle cx="29.9" cy="22.8" r=".7" fill="#FFF"/><circle cx="39.5" cy="22.8" r=".7" fill="#FFF"/><path d="M26.8 22.1Q29.2 21 31.6 22.1" stroke="#1E293B" stroke-width="1" stroke-linecap="round"/><path d="M36.4 22.1Q38.8 21 41.2 22.1" stroke="#1E293B" stroke-width="1" stroke-linecap="round"/></g>`;
-  const prop = showDragon ? `<g><path d="M68 48L59 35L69 40Z" fill="#991B1B" stroke="#450A0A" stroke-width=".9" class="dragon-wing-l"/><path d="M78 48L89 35L81 42Z" fill="#DC2626" stroke="#450A0A" stroke-width=".9" class="dragon-wing-r"/><path d="M80 61C87 62 91 57 88 53L91 51L89 55" stroke="#18181B" stroke-width="2.4" stroke-linecap="round" fill="none"/><ellipse cx="73" cy="57" rx="8" ry="6.5" fill="#18181B" stroke="#3F3F46" stroke-width=".9"/><ellipse cx="72" cy="58" rx="4.5" ry="4" fill="#7F1D1D" opacity=".85"/><path d="M67 43L64 38L69 41Z" fill="#27272A"/><path d="M75 43L78 38L77 42Z" fill="#27272A"/><ellipse cx="71" cy="46.5" rx="6.2" ry="5" fill="#18181B" stroke="#3F3F46" stroke-width=".9"/><circle cx="69" cy="46" r="1.5" fill="#F59E0B"/><circle cx="69" cy="46" r=".6" fill="#000"/><circle cx="61" cy="47" r="1.8" fill="#FB923C" class="sorting-sparkle"/></g>` : showCoffee ? `<g><rect x="57" y="46" width="12" height="11" rx="2.5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/><path d="M69 49C72.5 49 72.5 54 69 54" stroke="#E2E8F0" stroke-width="1.5" fill="none"/><rect x="58.5" y="47.2" width="9" height="2.2" rx="1" fill="#78350F"/><path d="M60.5 43Q62.5 39.5 60.5 36" stroke="#E2E8F0" stroke-width="1.2" stroke-linecap="round" class="coffee-steam"/><path d="M65 43Q67 39.5 65 36" stroke="#E2E8F0" stroke-width="1.2" stroke-linecap="round" class="coffee-steam"/></g>` : "";
-  const zzz = isAsleep ? `<g fill="#E2E8F0" font-family="sans-serif" font-weight="800" class="sleep-zzz"><text x="58" y="22" font-size="8">z</text><text x="65" y="16" font-size="10" opacity=".9">Z</text></g>` : "";
-  return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 96 84" fill="none" class="${motionCls}"><defs><linearGradient id="ds${uid}" x1="26" y1="14" x2="42" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFE8D6"/><stop offset="100%" stop-color="#F5CBB0"/></linearGradient><linearGradient id="dh${uid}" x1="18" y1="10" x2="48" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFF"/><stop offset="55%" stop-color="#E2E8F0"/><stop offset="100%" stop-color="#CBD5E1"/></linearGradient><linearGradient id="dc${uid}" x1="20" y1="36" x2="46" y2="66" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#1E293B"/><stop offset="100%" stop-color="#0F172A"/></linearGradient></defs><ellipse cx="34" cy="76" rx="18" ry="3.8" fill="#000" opacity=".4"/><path d="M21 37C13 46 11 60 14 70L28 67L25 38Z" fill="#991B1B"/><path d="M47 37C54 46 55 60 51 69L40 66L42 38Z" fill="#7F1D1D"/><path d="M18 20C14 29 14 44 19 52H49C54 44 54 29 50 20Z" fill="url(#dh${uid})"/><rect x="26" y="61" width="5.5" height="12" rx="2.6" fill="#0F172A"/><rect x="25" y="70" width="7.5" height="4.8" rx="2.4" fill="#020617"/><rect x="36.5" y="61" width="5.5" height="12" rx="2.6" fill="#0F172A"/><rect x="35.5" y="70" width="7.5" height="4.8" rx="2.4" fill="#020617"/><path d="${leftArm}" fill="#1E293B"/><circle cx="${startled ? 11.5 : 17.5}" cy="${startled ? 30.5 : 54}" r="2.5" fill="#FFE4D1"/><path d="M23 37C28 34.5 40 34.5 45 37L49 63C42 65 26 65 19 63L23 37Z" fill="url(#dc${uid})" stroke="#475569" stroke-width="1"/><path d="M24 38L43 52L41 55L22 41Z" fill="#CBD5E1" opacity=".88"/><path d="M27 36Q34 41 41 36" stroke="#B91C1C" stroke-width="2.8" stroke-linecap="round" fill="none"/><circle cx="38.5" cy="48.5" r="2.6" fill="#F59E0B" stroke="#FEF3C7" stroke-width=".6"/><rect x="23.5" y="51" width="21" height="2.4" rx="1.2" fill="#94A3B8"/><path d="${rightArm}" fill="#1E293B"/><circle cx="${startled ? 56.5 : showDragon || showCoffee ? 57.5 : 50.5}" cy="${startled ? 30.5 : showDragon || showCoffee ? 47 : 54}" r="2.5" fill="#FFE4D1"/><rect x="31" y="31.5" width="6" height="6" rx="2.2" fill="#F5CBB0"/><circle cx="34" cy="23.5" r="11.2" fill="url(#ds${uid})"/><path d="M22.5 22C22.5 14.5 27.5 10.5 34 10.5C40.5 10.5 45.5 14.5 45.5 22C43 16.5 38.5 15 34 15C29.5 15 25 16.5 22.5 22Z" fill="url(#dh${uid})"/><path d="M23.8 18C27 14.8 31 14 34 14C37 14 41 14.8 44.2 18" stroke="#CBD5E1" stroke-width="2.1" stroke-dasharray="2.5 1.8" stroke-linecap="round"/><path d="M22.5 21C20 27 20.5 35 23 41" stroke="#F1F5F9" stroke-width="3.4" stroke-linecap="round"/><path d="M45.5 21C48 27 47.5 35 45 41" stroke="#F1F5F9" stroke-width="3.4" stroke-linecap="round"/><path d="M26.8 20.4Q29.2 19 31.8 20.3" stroke="#64748B" stroke-width="1.35" stroke-linecap="round"/><path d="M36.2 20.3Q38.8 19 41.2 20.4" stroke="#64748B" stroke-width="1.35" stroke-linecap="round"/>${eyes}<circle cx="26" cy="26.5" r="1.6" fill="#FDA4AF" opacity=".48"/><circle cx="42" cy="26.5" r="1.6" fill="#FDA4AF" opacity=".48"/><path d="M31.3 28.1Q34 30 36.7 28.1" stroke="#B95C5C" stroke-width="1.3" stroke-linecap="round"/>${prop}${zzz}</svg>`;
+  const cone = isAsleep ? "M21 63L26 39C28 31 38 28 53 31C58 32 62 36 58 41C55 44 50 42 49 47L59 63C49 65.5 31 65.5 21 63Z" : "M21 63L26 36C27 25 35 15 46 9C52 6 58 8 55 15C53 19 48 22 50 29L59 63C49 65.5 31 65.5 21 63Z";
+  const brows = startled ? `<path d="M27 33.5Q32.5 29 38 34" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/><path d="M53 33.5Q47.5 29 42 34" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/>` : `<path d="M27.5 36.5C32 38.8 35.5 40.5 39 39" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/><path d="M52.5 36.5C48 38.8 44.5 40.5 41 39" stroke="#221005" stroke-width="2.8" stroke-linecap="round"/>`;
+  const eyes = isAsleep ? `<g stroke="#1E0E04" stroke-width="2.1" stroke-linecap="round"><path d="M30 43Q33.5 45.5 37 43"/><path d="M43 43Q46.5 45.5 50 43"/></g>` : startled ? `<g><circle cx="33.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="46.5" cy="41.5" r="4" fill="#FFF" stroke="#180C04" stroke-width="1"/><circle cx="33.5" cy="41.5" r="1.5" fill="#180C04"/><circle cx="46.5" cy="41.5" r="1.5" fill="#180C04"/></g>` : `<g class="drakars-eye-blink"><ellipse cx="33.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="46.5" cy="41.8" rx="2.8" ry="2.3" fill="#180C04"/><ellipse cx="33.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><ellipse cx="46.5" cy="41.8" rx="1.6" ry="1.4" fill="${glowColor}"/><circle cx="34.1" cy="41.2" r="0.6" fill="#FFF"/><circle cx="47.1" cy="41.2" r="0.6" fill="#FFF"/></g>`;
+  const mouth = startled ? `<ellipse cx="40" cy="51.5" rx="4.2" ry="4.6" fill="#1D0E05" stroke="#2E1809" stroke-width="1.2"/>` : isAsleep ? `<circle cx="40" cy="51" r="2.2" fill="#1D0E05"/>` : `<path d="M29 49.5C34 53.5 46 53.5 51 49.5C47 56 33 56 29 49.5Z" fill="#1D0E05" stroke="#2E1809" stroke-width="1.1"/>`;
+  const prop = act === "spell" && !isAsleep
+    ? `<g><line x1="65" y1="62" x2="82" y2="38" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/><circle cx="83" cy="36" r="3" fill="${ribbonTrim}"/><path d="M74 22L75.5 25.5L79 27L75.5 28.5L74 32L72.5 28.5L69 27L72.5 25.5Z" fill="${ribbonTrim}" class="sorting-sparkle"/><path d="M84 48L85.2 50.5L87.8 51.5L85.2 52.5L84 55L82.8 52.5L80.2 51.5L82.8 50.5Z" fill="#FDE68A" class="sorting-sparkle"/></g>`
+    : act === "coffee" && !isAsleep
+    ? `<g><rect x="69" y="50" width="14" height="12" rx="3" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/><path d="M83 53C87 53 87 59 83 59" stroke="#FDE68A" stroke-width="1.8" fill="none"/><rect x="71" y="51.5" width="10" height="2.4" rx="1" fill="#78350F"/><path d="M73 46Q75 42 73 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/><path d="M78 46Q80 42 78 39" stroke="#E2E8F0" stroke-width="1.3" stroke-linecap="round" class="coffee-steam"/></g>`
+    : act === "reading" && !isAsleep
+    ? `<g><path d="M67 49L77 46L87 49V62L77 59L67 62Z" fill="#FEF3C7" stroke="#92400E" stroke-width="1.2"/><line x1="77" y1="46" x2="77" y2="59" stroke="#B45309" stroke-width="1"/></g>`
+    : "";
+  const zzz = isAsleep ? `<g fill="#E2E8F0" font-family="sans-serif" font-weight="800" class="sleep-zzz"><text x="65" y="25" font-size="8">z</text><text x="72" y="19" font-size="10" opacity=".9">Z</text></g>` : "";
+  return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 96 84" fill="none" class="${motionCls}"><defs><linearGradient id="hl${uid}" x1="18" y1="10" x2="62" y2="74" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#9C6635"/><stop offset="50%" stop-color="#663D1B"/><stop offset="100%" stop-color="#2B1608"/></linearGradient><linearGradient id="hb${uid}" x1="10" y1="64" x2="72" y2="75" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#3B210E"/><stop offset="50%" stop-color="#7A4C24"/><stop offset="100%" stop-color="#281407"/></linearGradient></defs><ellipse cx="40" cy="75" rx="26" ry="5" fill="#000" opacity=".45"/><path d="M11 66C20 58 60 58 69 66C63 74.5 17 74.5 11 66Z" fill="url(#hb${uid})" stroke="#241206" stroke-width="1.5"/><path d="M16 66.5C28 62 52 62 64 66.5" stroke="#9E6A3A" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><path d="${cone}" fill="url(#hl${uid})" stroke="#241206" stroke-width="1.5" stroke-linejoin="round"/><path d="M22.2 57.5C32 60 48 60 57.8 57.5L59 62C48 64.5 32 64.5 21 62Z" fill="${ribbonPrimary}"/><path d="M22 58C32 60.4 48 60.4 58 58" stroke="${ribbonTrim}" stroke-width="1.3" stroke-linecap="round"/><path d="M35 20L40 24M37 26L42 22" stroke="#D4AA7D" stroke-width="1.1" stroke-linecap="round" opacity=".7"/><rect x="44" y="29" width="7" height="5.5" rx="1.2" transform="rotate(14 44 29)" fill="#6E4420" stroke="#3B210E" stroke-width="0.9"/>${brows}${eyes}${mouth}${prop}${zzz}</svg>`;
 }
 
 // ---------------- 2D Scenario Backdrop Painter ----------------
@@ -352,37 +365,16 @@ function drawStageScene(canvas, sceneId) {
     [[118, "#B91C1C", "#FBBF24"], [174, "#15803D", "#CBD5E1"], [252, "#1D4ED8", "#F59E0B"], [308, "#CA8A04", "#18181B"]].forEach(([bx, c1, c2]) => { fRect(bx, 24, 22, 42, c1); fRect(bx + 7, 24, 8, 42, c2); fPoly([[bx, 66], [bx + 11, 76], [bx + 22, 66]], c1); });
     [94, 158, 230, 290, 362].forEach((cx, i) => candle(cx, 14 + (i % 2) * 6, 13));
     fRect(0, 114, W, H - 114, "#27272A"); fPoly([[48, 128], [412, 128], [430, 154], [30, 154]], "#5C3A21", .85);
-  } else if (sceneId === "commonroom") {
-    bricks("#2D161A", "#1C0D10", 6, W, 114); fRect(0, 114, W, H - 114, "#3B2316");
+  } else {
+    const hc = HOUSE_COLORS[mode] || HOUSE_COLORS.home;
+    const wall = hc.id === "slytherin" ? "#0E241C" : hc.id === "ravenclaw" ? "#131D36" : "#2D161A";
+    const mort = hc.id === "slytherin" ? "#071510" : hc.id === "ravenclaw" ? "#091022" : "#1C0D10";
+    bricks(wall, mort, 6, W, 114); fRect(0, 114, W, H - 114, "#3B2316");
     archWin(358, 18, 52, 72, "#4A2C20", "#090D16", "#1E293B");
     fRect(32, 48, 96, 68, "#44403C"); fRect(46, 70, 68, 46, "#1C1917"); fOval(24, 62, 112, 72, "#FB923C", .24);
     fPoly([[56, 116], [68, 82], [80, 116]], "#EA580C"); fPoly([[74, 116], [86, 78], [98, 116]], "#F97316"); fPoly([[66, 116], [78, 90], [90, 116]], "#FDE047");
     fRect(26, 44, 108, 6, "#78350F"); candle(46, 31, 13); candle(112, 31, 13);
-    fOval(166, 120, 200, 32, "#7F1D1D", .95); sOval(172, 124, 188, 24, 2, "#D97706", .85);
-  } else if (sceneId === "dragonstone") {
-    bricks("#18181B", "#09090B", 6, W, 114); fRect(0, 114, W, H - 114, "#27272A");
-    archWin(28, 18, 54, 76, "#27272A", "#0F172A", "#334155");
-    fRect(364, 20, 34, 64, "#7F1D1D"); sRect(368, 24, 26, 56, 1, "#F59E0B", .65); fOval(373, 38, 16, 16, "#DC2626");
-    fPoly([[292, 114], [316, 114], [310, 90], [298, 90]], "#3F3F46"); fOval(282, 66, 44, 44, "#F97316", .25);
-    fPoly([[296, 90], [304, 68], [312, 90]], "#FB923C"); fPoly([[299, 90], [304, 76], [309, 90]], "#FEF08A");
-    fOval(120, 122, 220, 30, "#450A0A", .85);
-  } else if (sceneId === "cliffs") {
-    ["#1E1B4B", "#7C2D12", "#EA580C", "#F59E0B", "#FDE68A"].forEach((c, i) => fRect(0, i * 20, W, 21, c));
-    fOval(294, 48, 36, 36, "#FEF08A", .9); fRect(0, 92, W, 46, "#0F172A");
-    sLine(180, 104, 310, 104, 1.5, "#FB923C", .55); sLine(230, 112, 370, 112, 1.5, "#FDE047", .4);
-    fPoly([[230, 28], [244, 23], [252, 30]], "#18181B", .85); fPoly([[270, 38], [284, 33], [290, 40]], "#18181B", .8);
-    fPoly([[0, H], [0, 102], [160, 116], [310, 130], [W, 136], [W, H]], "#1C1917");
-    fPoly([[360, 92], [374, 56], [388, 92]], "#1E293B", .9);
-  } else if (sceneId === "warroom") {
-    bricks("#1E293B", "#0F172A", 6, W, 114); fRect(0, 114, W, H - 114, "#2E2018");
-    fRect(32, 46, 96, 5, "#5C3A21"); fRect(42, 32, 24, 12, "#FEF3C7"); fRect(74, 34, 26, 10, "#FDE68A"); candle(392, 24, 18, "#7EE823");
-    fPoly([[60, 122], [390, 122], [416, 154], [42, 154]], "#451A03"); fPoly([[76, 126], [374, 126], [394, 148], [60, 148]], "#D97706", .35);
-    fOval(210, 132, 18, 9, "#7EE823"); fOval(264, 136, 16, 8, "#F87171");
-  } else {
-    fRect(0, 0, W, 114, "#1E142B"); fRect(0, 114, W, H - 114, "#2C1D1A");
-    archWin(188, 16, 74, 80, "#3B2838", "#060913", "#1E1B4B");
-    fRect(174, 14, 16, 88, "#7F1D1D"); fRect(260, 14, 16, 88, "#7F1D1D");
-    fOval(124, 122, 216, 30, "#881337", .92); sOval(130, 125, 204, 24, 2, "#FBBF24", .75); candle(368, 74, 18);
+    fOval(166, 120, 200, 32, hc.ribbonPrimary, .95); sOval(172, 124, 188, 24, 2, hc.ribbonTrim, .85);
   }
 }
 
@@ -404,6 +396,8 @@ function getModuleNavItems(m) {
   const actReels = (d.reels || []).filter((r) => r.status !== "postado").length;
 
   const commonTail = [
+    { id: "projects", ico: "📁", lbl: "Portfólio", badge: (d.projects || []).length || undefined },
+    { id: "gallery", ico: "🖼️", lbl: "Galeria", badge: (d.gallery || []).length || undefined },
     { id: "chat", ico: "💬", lbl: "Conversa" },
     { id: "memory", ico: "🧠", lbl: "Memória", badge: (d.memories || []).length || undefined },
     { id: "music", ico: "🎵", lbl: "Música" },
@@ -442,19 +436,19 @@ function getModuleNavItems(m) {
     { id: "leads", ico: "👥", lbl: "Contato10 & Leads", badge: actLeads || undefined },
     { id: "reels", ico: "🎬", lbl: "Ideias de Reels", badge: actReels || undefined },
     { id: "projects", ico: "📁", lbl: "Portfólio", badge: (d.projects || []).length || undefined },
-    { id: "gallery", ico: "🖼️", lbl: "Galeria Sites", badge: (d.gallery || []).length || undefined },
+    { id: "gallery", ico: "🖼️", lbl: "Galeria", badge: (d.gallery || []).length || undefined },
     { id: "snippets", ico: "✉️", lbl: "Propostas & Textos", badge: (d.snippets || []).length || undefined },
     { id: "tasks", ico: "☑️", lbl: "Tarefas Dev", badge: pendTasks || undefined },
     { id: "reminders", ico: "🔔", lbl: "Lembretes", badge: activeRems || undefined },
     { id: "timers", ico: "⏱️", lbl: "Timers", badge: runTimers || undefined },
-    ...commonTail,
+    ...commonTail.filter((c) => c.id !== "projects" && c.id !== "gallery"),
   ];
 }
 
 function getBottomTabsForMode(m) {
   if (m === "home") return [["home", "🏠 Início"], ["finance", "💰 Azul"], ["calendar", "📅 Agenda"], ["shopping", "🛒 Compras"], ["tasks", "☑️ Tarefas"]];
-  if (m === "dev") return [["home", "🏠 Início"], ["reels", "🎬 Reels"], ["leads", "👥 Leads"], ["projects", "📁 Sites"], ["snippets", "✉️ Textos"]];
-  return [["home", "🏠 Início"], ["tasks", "☑️ Tarefas"], ["systems", "🖥️ CDHU"], ["snippets", "✉️ Textos"], ["mypc", "💻 Meu PC"]];
+  if (m === "dev") return [["home", "🏠 Início"], ["reels", "🎬 Reels"], ["leads", "👥 Leads"], ["projects", "📁 Sites"], ["gallery", "🖼️ Galeria"]];
+  return [["home", "🏠 Início"], ["tasks", "☑️ Tarefas"], ["systems", "🖥️ CDHU"], ["projects", "📁 Sites"], ["mypc", "💻 Meu PC"]];
 }
 
 // ---------------- Companion & Drawer Actions ----------------
@@ -468,10 +462,8 @@ function setMode(next) {
     sw.classList.remove("play");
     void sw.offsetWidth;
     sw.classList.add("play");
-    currentScene = next === "work" ? "dragonstone" : "station";
-    localStorage.setItem(SCENE_KEY, currentScene);
-    activity = "patrol";
     customBubble = "";
+    evaluateAutonomousCompanion(true);
   }
   const nav = getModuleNavItems(mode);
   if (!nav.some((n) => n.id === subTab)) subTab = "home";
@@ -494,22 +486,29 @@ function closeDrawer() {
 function selectScene(id) {
   currentScene = id;
   localStorage.setItem(SCENE_KEY, id);
-  const found = [...SCENES_HP, ...SCENES_DANY].find((s) => s.id === id);
+  const found = SCENES_HP.find((s) => s.id === id);
   customBubble = found ? `Explorando: ${found.label}` : "";
   renderAll();
 }
-function triggerActivity(next) {
-  activity = next === "special" ? (mode === "work" ? "dragon" : "spell") : next;
-  reaction = "idle";
-  const pool = mode === "work" ? WORK_QUOTES : HAT_QUOTES;
-  const list = pool[activity] || pool.patrol;
-  customBubble = list[Math.floor(Math.random() * list.length)];
-  renderHeaderAndNav();
-  renderMain();
+function evaluateAutonomousCompanion(forceRefreshOnly = false) {
+  const hr = new Date().getHours();
+  if (hr >= 23 || hr < 6) {
+    activity = "sleep";
+  } else {
+    const pool = (hr >= 7 && hr < 10) || (hr >= 14 && hr < 17)
+      ? ["coffee", "patrol", "spell", "reading"]
+      : ["patrol", "spell", "reading", "coffee"];
+    if (forceRefreshOnly && pool.includes(activity)) return;
+    activity = pool[Math.floor(Math.random() * pool.length)];
+  }
+  if (!forceRefreshOnly && Math.random() < 0.65) {
+    const lines = (HOUSE_QUOTES[mode] || HOUSE_QUOTES.home)[activity] || HOUSE_QUOTES.home.patrol;
+    customBubble = lines[Math.floor(Math.random() * lines.length)];
+  }
 }
 function pokeCompanion() {
   reaction = "startled";
-  const pool = mode === "work" ? WORK_QUOTES.poke : HAT_QUOTES.poke;
+  const pool = (HOUSE_QUOTES[mode] || HOUSE_QUOTES.home).poke;
   customBubble = pool[Math.floor(Math.random() * pool.length)];
   renderHeaderAndNav();
   renderMain();
@@ -844,6 +843,50 @@ function saveManualCfg(e) {
   }
 }
 
+function createGalleryFolderForm(e) {
+  e.preventDefault();
+  const inp = document.getElementById("galFolderNameInp");
+  const clean = inp ? inp.value.trim() : "";
+  if (!clean) return;
+  pushOp("gallery_create_folder", { name: clean }, (d) => {
+    const cur = Array.isArray(d.galleryFolders) && d.galleryFolders.length ? d.galleryFolders : DEFAULT_GAL_FOLDERS.slice();
+    if (!cur.some((f) => f.toLowerCase() === clean.toLowerCase())) d.galleryFolders = [...cur, clean];
+    uiState.galNewFolder = false;
+    uiState.galFolder = clean;
+  }, `Pasta "${clean}" criada!`);
+}
+function deleteGalleryFolderMobile(name, ev) {
+  if (ev) ev.stopPropagation();
+  pushOp("gallery_delete_folder", { name }, (d) => {
+    d.galleryFolders = (d.galleryFolders || []).filter((f) => f.toLowerCase() !== name.toLowerCase());
+    d.gallery = (d.gallery || []).map((g) => ((g.folder || g.category || "").toLowerCase() === name.toLowerCase() ? { ...g, folder: "Referências", category: "Referências" } : g));
+    if (uiState.galFolder && uiState.galFolder.toLowerCase() === name.toLowerCase()) uiState.galFolder = null;
+  }, "Pasta removida!");
+}
+function addGalleryUrlForm(e) {
+  e.preventDefault();
+  const urlInp = document.getElementById("galLinkInp");
+  const ttlInp = document.getElementById("galLinkTitle");
+  const url = urlInp ? urlInp.value.trim() : "";
+  const title = ttlInp ? ttlInp.value.trim() : "";
+  if (!url) return;
+  const folder = uiState.galFolder || "Referências";
+  const isVid = /instagram\.com|tiktok\.com|youtu\.be|youtube\.com|\.(mp4|mov|webm)(\?|$)/i.test(url);
+  pushOp("gallery_add_url", { url, folder, title }, (d) => {
+    const curFolders = Array.isArray(d.galleryFolders) && d.galleryFolders.length ? d.galleryFolders : DEFAULT_GAL_FOLDERS.slice();
+    if (!curFolders.some((f) => f.toLowerCase() === folder.toLowerCase())) d.galleryFolders = [...curFolders, folder];
+    d.gallery = [{ id: "tmp_" + Date.now(), title: title || (isVid ? "Baixando no PC..." : "Link salvo"), category: folder, folder, mediaType: isVid ? "video" : "image", fileName: "", sourceUrl: url, createdAt: Date.now() }, ...(d.gallery || [])];
+    uiState.galFolder = folder;
+  }, "Link enviado! O PC vai baixar para esta pasta.");
+  if (urlInp) urlInp.value = "";
+  if (ttlInp) ttlInp.value = "";
+}
+function deleteGalleryItemMobile(id) {
+  pushOp("gallery_delete_item", { id }, (d) => {
+    d.gallery = (d.gallery || []).filter((g) => g.id !== id);
+  }, "Item removido da galeria!");
+}
+
 // ---------------- Render Header, Drawer & Tabs ----------------
 function renderHeaderAndNav() {
   const t = THEMES[mode];
@@ -859,13 +902,6 @@ function renderHeaderAndNav() {
   const sb = document.getElementById("sidebarBubble");
   if (customBubble && subTab !== "home") { sb.textContent = customBubble; sb.style.display = "block"; }
   else sb.style.display = "none";
-
-  const spBtn = document.getElementById("actSpecial");
-  spBtn.innerHTML = mode === "work" ? "🔥 Drogon" : "✨ Magia";
-  spBtn.className = "comp-btn" + (activity === "dragon" || activity === "spell" ? " act-amber" : "");
-  document.getElementById("actCoffee").className = "comp-btn" + (activity === "coffee" ? " act-amber" : "");
-  document.getElementById("actNap").className = "comp-btn" + (activity === "sleep" ? " act-sky" : "");
-  document.getElementById("actPatrol").className = "comp-btn" + (activity === "patrol" ? " act-green" : "");
 
   const lvl = (data && data.level) || 1, xp = ((data && data.xp) || 20) % 100;
   document.getElementById("lvlBadge").textContent = "Nv" + lvl;
@@ -918,7 +954,7 @@ function renderMain() {
   let bodyHtml = "";
 
   if (subTab === "home") {
-    const scenesList = mode === "work" ? SCENES_DANY : SCENES_HP;
+    const scenesList = SCENES_HP;
     if (!scenesList.some((s) => s.id === currentScene)) currentScene = scenesList[0].id;
     const activeSceneObj = scenesList.find((s) => s.id === currentScene) || scenesList[0];
 
@@ -1024,7 +1060,7 @@ function renderMain() {
       </div>`;
     }
 
-    const stageBubble = customBubble || (mode === "work" ? "De olho na CDHU & Dragões!" : activeSceneObj.label + " ✨");
+    const stageBubble = customBubble || ((HOUSE_COLORS[mode]?.name || "Hogwarts") + " • " + activeSceneObj.label + " ✨");
     bodyHtml = `
       <div class="greet-row">
         <div>
@@ -1168,7 +1204,7 @@ function renderMain() {
             ${p.repoUrl ? `<a class="mini-cta" href="${esc(p.repoUrl)}" target="_blank">🔀 GitHub ↗</a>` : ""}
             ${p.folderPath ? `<button class="mini-cta" onclick="copyText(${JSON.stringify(p.folderPath)},'Caminho copiado!')">📋 Caminho</button>` : ""}
           </div>
-        </div>`).join("") || '<div class="dash-sub">Nenhum projeto encontrado.</div>'}
+        </div>`).join("") || `<div class="dash-sub">Nenhum projeto nesta nuvem ainda.${cfg ? " Se seus sites estão no PC, confira em Config → Celular se o token GitHub do PC está válido para enviar o Portfólio." : ""}</div>`}
       </div>`;
   } else if (subTab === "leads") {
     const leads = Array.isArray(d.leads) ? d.leads : [];
@@ -1229,12 +1265,88 @@ function renderMain() {
       </div>`;
   } else if (subTab === "gallery") {
     const gal = Array.isArray(d.gallery) ? d.gallery : [];
-    const q = uiState.galSearch.toLowerCase();
-    const list = gal.filter((g) => !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q));
+    const folderSet = new Map();
+    const rawFolders = Array.isArray(d.galleryFolders) && d.galleryFolders.length ? d.galleryFolders : DEFAULT_GAL_FOLDERS;
+    rawFolders.forEach((f) => { const c = String(f || "").trim(); if (c && !folderSet.has(c.toLowerCase())) folderSet.set(c.toLowerCase(), c); });
+    gal.forEach((g) => { const c = String(g.folder || g.category || "Referências").trim() || "Referências"; if (!folderSet.has(c.toLowerCase())) folderSet.set(c.toLowerCase(), c); });
+    const folderList = Array.from(folderSet.values());
+    const q = uiState.galSearch.trim().toLowerCase();
+    const activeF = uiState.galFolder;
+    const filteredItems = gal.filter((g) => {
+      const gf = String(g.folder || g.category || "Referências").trim() || "Referências";
+      if (activeF && gf.toLowerCase() !== activeF.toLowerCase()) return false;
+      if (q && !String(g.title || "").toLowerCase().includes(q) && !gf.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
     bodyHtml = `
-      <div class="view-hdr"><div><div class="view-title">🖼️ Galeria de Referências</div><div class="view-sub">${gal.length} item(ns) salvos no PC</div></div></div>
-      <div class="form-row"><input class="inp" value="${esc(uiState.galSearch)}" oninput="uiState.galSearch=this.value;renderMain()" placeholder="Buscar referência..." /></div>
-      <div class="card">${list.map((g) => `<div class="row-item"><div class="row-ttl">${esc(g.title)}<div class="row-sub">${esc(g.category)} • ${esc(g.fileName)}</div></div></div>`).join("") || '<div class="dash-sub">Galeria vazia no PC.</div>'}</div>`;
+      <div class="view-hdr">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          ${activeF ? `<button class="mini-cta" onclick="uiState.galFolder=null;uiState.galSearch='';renderMain()">← Pastas</button>` : ""}
+          <div style="min-width:0">
+            <div class="view-title">${activeF ? `📁 ${esc(activeF)}` : "🖼️ Galeria por Pastas"}</div>
+            <div class="view-sub">${activeF ? `${filteredItems.length} item(ns) • links de Instagram/TikTok baixam no PC` : `${folderList.length} pastas • ${gal.length} mídias salvas`}</div>
+          </div>
+        </div>
+        ${!activeF ? `<button class="btn-go btn-purple" onclick="uiState.galNewFolder=!uiState.galNewFolder;renderMain()">+ Pasta</button>` : ""}
+      </div>
+      ${uiState.galNewFolder && !activeF ? `
+        <form class="card" onsubmit="createGalleryFolderForm(event)">
+          <div class="form-row" style="margin-bottom:0">
+            <input class="inp" id="galFolderNameInp" placeholder="Ex: Nail Design, Hamburgueria, Barbearia..." required />
+            <button class="btn-go btn-purple" type="submit">Criar</button>
+          </div>
+        </form>` : ""}
+      <form class="card" onsubmit="addGalleryUrlForm(event)">
+        <div class="panel-hdr"><span>🔗 Colar Link (Instagram / TikTok / Vídeo)</span><span class="badge sky">${esc(activeF || "Referências")}</span></div>
+        <div class="form-row"><input class="inp" id="galLinkInp" type="url" placeholder="https://www.instagram.com/reel/... ou TikTok" required /></div>
+        <div class="form-row" style="margin-bottom:0">
+          <input class="inp" id="galLinkTitle" placeholder="Título (opcional)" />
+          <button class="btn-go" type="submit">⬇️ Salvar &amp; Baixar</button>
+        </div>
+      </form>
+      <div class="form-row"><input class="inp" value="${esc(uiState.galSearch)}" oninput="uiState.galSearch=this.value;renderMain()" placeholder="${activeF ? `Buscar dentro de ${esc(activeF)}...` : "Buscar pasta ou mídia..."}" /></div>
+      ${!activeF && !q ? `
+        <div class="gal-folder-grid">
+          ${folderList.map((folder) => {
+            const items = gal.filter((g) => (g.folder || g.category || "Referências").toLowerCase() === folder.toLowerCase());
+            const cover = items.find((i) => i.thumbDataUrl) || items[0];
+            const vidCount = items.filter((i) => i.mediaType === "video").length;
+            const isCustom = !DEFAULT_GAL_FOLDERS.some((df) => df.toLowerCase() === folder.toLowerCase());
+            return `<div class="gal-folder-card" onclick="uiState.galFolder=${JSON.stringify(folder)};renderMain()">
+              <div class="gal-folder-cover">
+                ${cover && cover.thumbDataUrl ? `<img src="${cover.thumbDataUrl}" alt="${esc(folder)}" />` : `<span style="font-size:30px">📁</span>`}
+                <span class="gal-count-pill">${items.length}</span>
+                ${vidCount ? `<span class="gal-vid-pill">▶ ${vidCount}</span>` : ""}
+              </div>
+              <div class="gal-folder-meta">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${esc(folder)}</span>
+                ${isCustom ? `<button type="button" class="del-btn" style="padding:2px 6px" onclick="deleteGalleryFolderMobile(${JSON.stringify(folder)},event)">🗑️</button>` : ""}
+              </div>
+            </div>`;
+          }).join("")}
+        </div>` : `
+        <div class="card">
+          ${filteredItems.length ? `<div class="gal-media-grid">
+            ${filteredItems.map((g) => {
+              const isVid = g.mediaType === "video";
+              const fName = g.folder || g.category || "Referências";
+              return `<div class="gal-media-card">
+                <div class="gal-thumb">
+                  ${g.thumbDataUrl ? `<img src="${g.thumbDataUrl}" alt="${esc(g.title)}" />` : `<span style="font-size:28px">${isVid ? "🎬" : "🖼️"}</span>`}
+                  ${isVid ? `<span class="gal-vid-pill">▶ Vídeo</span>` : `<span class="gal-count-pill">${esc(fName)}</span>`}
+                </div>
+                <div class="gal-media-body">
+                  <div class="gal-media-ttl">${esc(g.title)}</div>
+                  <div class="tag-row" style="margin-top:6px">
+                    ${g.sourceUrl ? `<a class="mini-cta" style="padding:4px 7px;font-size:10px" href="${esc(g.sourceUrl)}" target="_blank">Link ↗</a>` : ""}
+                    <button class="del-btn" style="padding:4px 7px;font-size:10px" onclick="deleteGalleryItemMobile('${g.id}')">🗑️</button>
+                  </div>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>` : `<div class="dash-sub">Nenhum item encontrado nesta pasta.${cfg ? " Se houver fotos no PC, verifique a autenticação GitHub do PC (Config → Celular)." : ""}</div>`}
+        </div>`}`;
   } else if (subTab === "snippets") {
     const snips = Array.isArray(d.snippets) ? d.snippets : [];
     const q = uiState.snipSearch.toLowerCase();
@@ -1570,8 +1682,8 @@ function renderMain() {
     bodyHtml = `
       <div class="view-hdr"><div><div class="view-title">📱 Celular &amp; Widget iPhone</div><div class="view-sub">Sincronização Gist e Casinha 2D na Tela Inicial</div></div></div>
       <div class="card">
-        <div class="panel-hdr"><span>Widget 2D do iPhone (Scriptable)</span><span class="badge green">Hogwarts &amp; Westeros</span></div>
-        <div class="row-sub" style="margin-bottom:10px">Coloque o Chapéu Seletor em 6 cenários de Harry Potter ou a Daenerys na Tela Inicial do iPhone com tarefas ao vivo.</div>
+        <div class="panel-hdr"><span>Widget 2D do iPhone (Scriptable)</span><span class="badge green">3 Casas de Hogwarts</span></div>
+        <div class="row-sub" style="margin-bottom:10px">Escolha Sonserina (CDHU), Grifinória (Home) ou Corvinal (Dev) em 6 cenários de Hogwarts com tarefas ao vivo.</div>
         <button class="btn-go" style="width:100%" onclick="openWidgetModal()">🏠 Configurar &amp; Copiar Widget 2D</button>
       </div>
       <div class="card">
@@ -1596,21 +1708,18 @@ function renderAll() {
 
 // ---------------- Widget Modal ----------------
 function populateSceneSelect(preselect) {
-  const selPet = document.getElementById("wmPet").value;
-  const list = selPet === "dany" ? SCENES_DANY : SCENES_HP;
   const scSel = document.getElementById("wmScene");
-  scSel.innerHTML = `<option value="auto">🔄 Rotação Automática</option>` + list.map((s) => `<option value="${s.id}">${s.label}</option>`).join("");
-  if (preselect && (preselect === "auto" || list.some((s) => s.id === preselect))) scSel.value = preselect;
+  scSel.innerHTML = `<option value="auto">🔄 Rotação Automática</option>` + SCENES_HP.map((s) => `<option value="${s.id}">${s.label}</option>`).join("");
+  if (preselect && (preselect === "auto" || SCENES_HP.some((s) => s.id === preselect))) scSel.value = preselect;
 }
 function openWidgetModal() {
-  document.getElementById("wmPet").value = getPetForMode(mode);
+  document.getElementById("wmHouse").value = getHouseForMode(mode);
   populateSceneSelect("auto");
   const m = document.getElementById("widgetModal");
   m.classList.add("open"); m.setAttribute("aria-hidden", "false");
 }
 function openWidgetModalWithScene(sceneId) {
-  const isDany = SCENES_DANY.some((s) => s.id === sceneId);
-  document.getElementById("wmPet").value = isDany ? "dany" : "hat";
+  document.getElementById("wmHouse").value = getHouseForMode(mode);
   populateSceneSelect(sceneId);
   const m = document.getElementById("widgetModal");
   m.classList.add("open"); m.setAttribute("aria-hidden", "false");
@@ -1623,10 +1732,10 @@ function buildPersonalizedWidgetCode() {
   return fetch("./scriptable-casinha.js", { cache: "no-store" })
     .then((r) => r.text())
     .then((src) => {
-      const chosenPet = document.getElementById("wmPet").value || "hat";
+      const chosenHouse = document.getElementById("wmHouse").value || "gryffindor";
       const chosenScene = document.getElementById("wmScene").value || "auto";
       const includeCreds = document.getElementById("wmIncludeCreds").checked;
-      let out = src.replace(/const DEFAULT_PET = ".*?";/, `const DEFAULT_PET = "${chosenPet}";`).replace(/const DEFAULT_SCENE = ".*?";/, `const DEFAULT_SCENE = "${chosenScene}";`);
+      let out = src.replace(/const DEFAULT_HOUSE = ".*?";/, `const DEFAULT_HOUSE = "${chosenHouse}";`).replace(/const DEFAULT_SCENE = ".*?";/, `const DEFAULT_SCENE = "${chosenScene}";`);
       if (includeCreds && cfg && cfg.gistId && cfg.token) {
         out = out.replace(/const GIST_ID = ".*?";/, `const GIST_ID = "${cfg.gistId}";`).replace(/const GITHUB_TOKEN = ".*?";/, `const GITHUB_TOKEN = "${cfg.token}";`);
       }
@@ -1673,7 +1782,14 @@ setInterval(() => {
 
 cfg = readConfig();
 try { const c = localStorage.getItem(DATA_KEY); if (c) data = JSON.parse(c); } catch {}
+evaluateAutonomousCompanion(true);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 renderAll();
 if (cfg) sync(); else restoreAsyncConfig();
 setInterval(() => { if (!document.hidden && cfg) sync(); }, 15000);
+setInterval(() => {
+  if (document.hidden || reaction !== "idle") return;
+  evaluateAutonomousCompanion(false);
+  renderHeaderAndNav();
+  if (subTab === "home") renderMain();
+}, 25000);

@@ -52,13 +52,6 @@
 
       <div class="sidebar-bubble" id="sidebarBubble" style="display:none"></div>
 
-      <div class="comp-actions" id="compActions">
-        <button class="comp-btn" id="actSpecial" onclick="triggerActivity('special')">🔥 Drogon</button>
-        <button class="comp-btn" id="actCoffee" onclick="triggerActivity('coffee')">☕ Café</button>
-        <button class="comp-btn" id="actNap" onclick="triggerActivity('sleep')">🌙 Soneca</button>
-        <button class="comp-btn" id="actPatrol" onclick="triggerActivity('patrol')">👣 Andar</button>
-      </div>
-
       <div class="xp-row">
         <span class="xp-lvl" id="lvlBadge">Nv1</span>
         <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:20%"></div></div>
@@ -87,15 +80,16 @@
 
       <div class="step-box">
         <b>1.</b> Abra o app <b>Scriptable</b> no iPhone (script <b>Casinha Drakars</b>).<br />
-        <b>2.</b> Escolha o boneco e o cenário 2D abaixo (no modo Automático ele gira pelos lugares de Hogwarts / Westeros ao longo do dia).<br />
+        <b>2.</b> Escolha a Casa de Hogwarts (Grifinória, Sonserina ou Corvinal) e o cenário 2D abaixo (no Automático ele gira pelos lugares de Hogwarts ao longo do dia).<br />
         <b>3.</b> Toque em <b>Copiar Script Pronto</b>, cole no Scriptable e aperte ▶.
       </div>
 
       <div class="opt-row">
-        <span>Mascote 2D:</span>
-        <select id="wmPet" class="inp" style="flex:0 0 175px;padding:7px 9px" onchange="populateSceneSelect()">
-          <option value="hat">🧙‍♂️ Chapéu Seletor</option>
-          <option value="dany">🐉 Daenerys</option>
+        <span>Casa do Chapéu:</span>
+        <select id="wmHouse" class="inp" style="flex:0 0 185px;padding:7px 9px" onchange="populateSceneSelect()">
+          <option value="gryffindor">🦁 Grifinória (Home)</option>
+          <option value="slytherin">🐍 Sonserina (CDHU)</option>
+          <option value="ravenclaw">🦅 Corvinal (Dev Studio)</option>
         </select>
       </div>
 

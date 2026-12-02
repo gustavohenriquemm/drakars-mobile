@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drakars-pwa-v12';
+const CACHE_NAME = 'drakars-pwa-v13';
 const PRESERVED_CACHES = new Set([CACHE_NAME, 'drakars-persist-cfg-v1', 'nos-azul-persist-cfg-v1']);
 const ASSETS = [
   './',
@@ -15,19 +15,24 @@ const ASSETS = [
   './manifest.json',
   './manifest-azul.json',
   './icon.svg',
-  './assets/companions-2d/dany-coffee.png',
-  './assets/companions-2d/dany-dragon.png',
-  './assets/companions-2d/dany-patrol.png',
-  './assets/companions-2d/dany-reading.png',
-  './assets/companions-2d/dany-sleep.png',
-  './assets/companions-2d/dany-startled.png',
-  './assets/companions-2d/hat-dev-spell.png',
-  './assets/companions-2d/hat-home-coffee.png',
-  './assets/companions-2d/hat-home-patrol.png',
-  './assets/companions-2d/hat-home-reading.png',
-  './assets/companions-2d/hat-home-sleep.png',
-  './assets/companions-2d/hat-home-spell.png',
-  './assets/companions-2d/hat-home-startled.png',
+  './assets/companions-2d/hat-slytherin-patrol.png',
+  './assets/companions-2d/hat-slytherin-spell.png',
+  './assets/companions-2d/hat-slytherin-coffee.png',
+  './assets/companions-2d/hat-slytherin-reading.png',
+  './assets/companions-2d/hat-slytherin-sleep.png',
+  './assets/companions-2d/hat-slytherin-startled.png',
+  './assets/companions-2d/hat-gryffindor-patrol.png',
+  './assets/companions-2d/hat-gryffindor-spell.png',
+  './assets/companions-2d/hat-gryffindor-coffee.png',
+  './assets/companions-2d/hat-gryffindor-reading.png',
+  './assets/companions-2d/hat-gryffindor-sleep.png',
+  './assets/companions-2d/hat-gryffindor-startled.png',
+  './assets/companions-2d/hat-ravenclaw-patrol.png',
+  './assets/companions-2d/hat-ravenclaw-spell.png',
+  './assets/companions-2d/hat-ravenclaw-coffee.png',
+  './assets/companions-2d/hat-ravenclaw-reading.png',
+  './assets/companions-2d/hat-ravenclaw-sleep.png',
+  './assets/companions-2d/hat-ravenclaw-startled.png',
 ];
 
 self.addEventListener('install', (event) => {
