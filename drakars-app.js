@@ -4,6 +4,8 @@
 
 const CFG_KEY = "drakars_cloud_cfg", COOKIE_CFG_KEY = "drakars_cloud_cfg_v1", IDB_NAME = "drakars_persist_db", CACHE_CFG_NAME = "drakars-persist-cfg-v1";
 const DATA_KEY = "drakars_cloud_data", MOD_KEY = "drakars_mob_mod", SCENE_KEY = "drakars_mob_scene", BAD_TOK_KEY = "drakars_bad_tokens";
+const PC_HEARTBEAT_FILE = "drakars-pc-status.json";
+const PC_ONLINE_WINDOW_MS = 120_000;
 const BANK_COLORS = { nubank:"#820AD1", itau:"#EC7000", bradesco:"#CC092F", santander:"#EC0000", bb:"#FFCC00", caixa:"#005CA9", inter:"#FF7A00", c6:"#27272A", btg:"#001E62", xp:"#FFD000", mercadopago:"#009EE3", picpay:"#21C25E", pagbank:"#00A868", sicredi:"#3FA110", sicoob:"#003641", wise:"#9FE870", nomad:"#C9A227" };
 
 const THEMES = {
@@ -98,6 +100,7 @@ const LEAD_META = {
 };
 
 let cfg = null, fallbackCfg = null, authRestoring = false, syncErrCode = null, data = null, mode = "work", subTab = "home", activity = "patrol", reaction = "idle";
+let pcLastSeenAt = 0;
 let currentScene = "station", customBubble = "", startledTimer = null, localMsgs = [];
 let uiState = {
   reelFilter: "all", reelForm: false, reelEditId: null, reelExpanded: {},
@@ -309,8 +312,14 @@ async function fetchGist() {
   const r = await fetch("https://api.github.com/gists/" + cfg.gistId, { cache: "no-store", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + cfg.token } });
   if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
   const g = await r.json();
-  const txt = g.files && g.files["drakars-sync.json"] && g.files["drakars-sync.json"].content;
-  return txt ? JSON.parse(txt) : null;
+  const txt = g.files?.["drakars-sync.json"]?.content;
+  const snapshot = txt ? JSON.parse(txt) : null;
+  let lastSeenAt = Number(snapshot?.pcLastSeenAt) || 0;
+  const heartbeat = g.files?.[PC_HEARTBEAT_FILE]?.content;
+  if (heartbeat) {
+    try { lastSeenAt = Math.max(lastSeenAt, Number(JSON.parse(heartbeat).pcLastSeenAt) || 0); } catch {}
+  }
+  return { snapshot, lastSeenAt };
 }
 async function patchGist(nextData) {
   const r = await fetch("https://api.github.com/gists/" + cfg.gistId, {
@@ -329,7 +338,13 @@ async function sync() {
     fallbackCfg = null;
     persistAllStores(cfg);
     ensureHashHasCreds(cfg);
-    if (remote) { data = remote; try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch {} }
+    if (remote) {
+      pcLastSeenAt = remote.lastSeenAt;
+      if (remote.snapshot) {
+        data = remote.snapshot;
+        try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch {}
+      }
+    }
   } catch (err) {
     if (err && err.status === 401) {
       const deadTok = cfg.token;
@@ -342,13 +357,16 @@ async function sync() {
       }
       const recovered = await restoreAsyncConfig(deadTok);
       if (!recovered) syncErrCode = 401;
+    } else {
+      syncErrCode = err?.status || "network";
     }
   }
   renderAll();
 }
 async function pushOp(type, payload, mutateLocal, toastMsg) {
   if (!cfg) { showToast("Conecte na aba Celular (QR Code ou Token)"); return; }
-  const fresh = (await fetchGist().catch(() => null)) || data || {};
+  const remote = await fetchGist().catch(() => null);
+  const fresh = remote?.snapshot || data || {};
   if (typeof mutateLocal === "function") mutateLocal(fresh);
   fresh.pendingMobileOps = Array.isArray(fresh.pendingMobileOps) ? fresh.pendingMobileOps : [];
   fresh.pendingMobileOps.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), type, payload, createdAt: Date.now() });
@@ -999,6 +1017,10 @@ function deleteGalleryItemMobile(id) {
   }, "Item removido da galeria!");
 }
 
+function isPcOnline() {
+  return Boolean(cfg && !syncErrCode && pcLastSeenAt && Date.now() - pcLastSeenAt < PC_ONLINE_WINDOW_MS);
+}
+
 // ---------------- Render Header, Drawer & Tabs ----------------
 function renderHeaderAndNav() {
   const t = THEMES[mode];
@@ -1006,10 +1028,11 @@ function renderHeaderAndNav() {
   document.getElementById("sidebarWash").style.background = t.sidebarWash;
   document.getElementById("headerAvatarBox").innerHTML = renderCompanionSvg(40, mode, activity, reaction, "hdr");
 
-  const pcOnline = Boolean(data && data.pcLastSeenAt && (Date.now() - data.pcLastSeenAt) < 70000);
+  const pcOnline = isPcOnline();
   document.getElementById("pcDot").className = "status-dot" + (pcOnline ? "" : " off");
   document.getElementById("asstName").textContent = (data && data.assistantName) || "Drakars";
-  document.getElementById("statusText").textContent = pcOnline ? "Pronto • PC Online" : (cfg ? "Sincronizado • Nuvem" : "Modo Local");
+  document.getElementById("statusText").textContent = pcOnline ? "Pronto • PC Online" :
+    !cfg ? "Modo Local" : syncErrCode ? "Conexão indisponível" : pcLastSeenAt ? "PC sem sinal" : "Conectando à nuvem";
 
   const sb = document.getElementById("sidebarBubble");
   if (customBubble && subTab !== "home") { sb.textContent = customBubble; sb.style.display = "block"; }
@@ -1065,10 +1088,12 @@ function renderMain() {
     warnHtml = `<div class="banner" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12)"><b>Conexão expirada (401):</b> O token antigo foi revogado. Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')">📱 Celular</button> e cole o link novo do PC (ou use um Token Permanente).</div>`;
   } else if (!cfg) {
     warnHtml = `<div class="banner"><b>Sem pareamento ativo:</b> Abra a aba <button class="mini-cta" style="padding:2px 8px" onclick="setSubTab('mobile')">📱 Celular</button> para colar o link do PC ou escaneie o QR Code.</div>`;
-  } else if (!data) {
-    warnHtml = `<div class="banner">Carregando dados da nuvem...</div>`;
-  } else if (!(d.pcLastSeenAt && (Date.now() - d.pcLastSeenAt) < 70000)) {
-    warnHtml = `<div class="banner">PC offline agora — alterações e comandos sincronizam assim que o Drakars PC abrir.</div>`;
+  } else if (syncErrCode) {
+    warnHtml = `<div class="banner">A conexão com a nuvem falhou. O Drakars vai tentar novamente.</div>`;
+  } else if (!data || !pcLastSeenAt) {
+    warnHtml = `<div class="banner">Verificando a conexão com o Drakars no PC...</div>`;
+  } else if (!isPcOnline()) {
+    warnHtml = `<div class="banner">O Drakars no PC está sem sinal há mais de dois minutos. A conexão será verificada automaticamente.</div>`;
   }
 
   let bodyHtml = "";
@@ -1932,7 +1957,12 @@ evaluateAutonomousCompanion(true);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 renderAll();
 if (cfg) sync(); else restoreAsyncConfig();
-setInterval(() => { if (!document.hidden && cfg) sync(); }, 15000);
+function syncWhenVisible() {
+  if (!document.hidden && cfg) void sync();
+}
+document.addEventListener("visibilitychange", syncWhenVisible);
+window.addEventListener("online", syncWhenVisible);
+setInterval(syncWhenVisible, 15000);
 setInterval(() => {
   if (document.hidden || reaction !== "idle") return;
   evaluateAutonomousCompanion(false);
