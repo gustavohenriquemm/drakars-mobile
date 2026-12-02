@@ -1,9 +1,11 @@
-const CACHE_NAME = 'drakars-pwa-v11';
+const CACHE_NAME = 'drakars-pwa-v12';
 const PRESERVED_CACHES = new Set([CACHE_NAME, 'drakars-persist-cfg-v1', 'nos-azul-persist-cfg-v1']);
 const ASSETS = [
   './',
   './index.html',
   './assistente.html',
+  './drakars-app.css',
+  './drakars-app.js',
   './scriptable-casinha.js',
   './gasto.html',
   './widget.html',
