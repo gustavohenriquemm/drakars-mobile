@@ -3,6 +3,11 @@
 
   const CLOUD_STORAGE_KEY = 'drakars_finance_cloud_v1';
   const OFFLINE_STORAGE_KEY = 'drakars_finance_local_fallback_v1';
+  const COOKIE_CLOUD_KEY = 'nos_no_azul_cloud_v1';
+  const IDB_CLOUD_NAME = 'nos_azul_persist_db';
+  const CACHE_CLOUD_NAME = 'nos-azul-persist-cfg-v1';
+  let hasExplicitUrlCreds = false;
+  let cloudPollStarted = false;
 
   const DEFAULT_PHOTOS = {
     his: './assets/finance/avatar-ele.jpg',
@@ -114,6 +119,7 @@
     monthKey: currentMonthKey(),
     syncMode: 'offline', // 'local' | 'server' | 'cloud' | 'offline'
     syncError: '', // '' | 'auth' | 'network'
+    syncErrorDetail: '',
     cloudCreds: loadCloudCreds(),
     search: '',
     txFilterType: 'all',
@@ -414,9 +420,6 @@
   }
 
   // -------------------- Sync Engine (Local / Cloud / Offline) --------------------
-  const COOKIE_CLOUD_KEY = 'nos_no_azul_cloud_v1';
-  const IDB_CLOUD_NAME = 'nos_azul_persist_db';
-  const CACHE_CLOUD_NAME = 'nos-azul-persist-cfg-v1';
   let inFlightActions = 0;
   let lastLocalMutationAt = 0;
   let viewDraftDirty = false;
@@ -569,6 +572,7 @@
       const gistId = (hp.get('gist') || '').trim();
       const token = (hp.get('token') || '').trim();
       if (gistId && token) {
+        hasExplicitUrlCreds = true;
         const creds = { gistId, token };
         persistCloudCredsAll(creds);
         return creds;
@@ -838,6 +842,14 @@
     }
   }
 
+  function startCloudPolling(ms = 12000) {
+    if (cloudPollStarted) return;
+    cloudPollStarted = true;
+    setInterval(() => {
+      if (!document.hidden && ui.cloudCreds) void pullCloudGist(false);
+    }, ms);
+  }
+
   async function pullServerSync(forceRender = false) {
     if (!forceRender && !canApplyRemoteUpdate()) {
       return false;
@@ -845,8 +857,12 @@
     try {
       const res = await fetch('/api/sync', { cache: 'no-store' });
       if (!res.ok) {
-        if (res.status === 502) {
+        const errJson = await res.json().catch(() => ({}));
+        if (res.status === 502 || res.status === 401) {
           ui.syncError = 'auth';
+          ui.syncErrorDetail = errJson?.error
+            ? `Servidor Vercel: ${errJson.error}`
+            : `Servidor Vercel: HTTP ${res.status}`;
           updateSyncBadge();
         }
         return false;
@@ -855,6 +871,7 @@
       if (!data || !data.configured || !data.state) return false;
       if (!forceRender && !canApplyRemoteUpdate()) return false;
       ui.syncError = '';
+      ui.syncErrorDetail = '';
       appState = normalizeState(data.state);
       try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
       if (!forceRender) renderAll();
@@ -874,12 +891,28 @@
           if (!defer) appState = normalizeState(data);
           ui.syncMode = 'local';
           ui.syncError = '';
+          ui.syncErrorDetail = '';
           updateSyncBadge();
           if (!defer) renderAll();
           startLocalSse();
           return;
         }
       } catch {}
+    }
+
+    // Priority 1: Explicit Drakars pairing URL (#gist=...&token=...) heals expired Vercel tokens immediately
+    if (hasExplicitUrlCreds && ui.cloudCreds) {
+      injectDynamicManifest(ui.cloudCreds);
+      const ok = !hasPendingEdits() && await pullCloudGist(true);
+      if (ok) {
+        ui.syncMode = 'cloud';
+        ui.syncError = '';
+        ui.syncErrorDetail = '';
+        updateSyncBadge();
+        renderAll();
+        startCloudPolling(12000);
+        return;
+      }
     }
 
     if (!localToken && window.location.protocol.startsWith('http')) {
@@ -895,6 +928,7 @@
             }
             ui.syncMode = 'server';
             ui.syncError = '';
+            ui.syncErrorDetail = '';
             updateSyncBadge();
             if (!defer) renderAll();
             setInterval(() => {
@@ -902,8 +936,14 @@
             }, 12000);
             return;
           }
-        } else if (res.status === 502) {
-          ui.syncError = 'auth';
+        } else {
+          const errJson = await res.json().catch(() => ({}));
+          if (res.status === 502 || res.status === 401) {
+            ui.syncError = 'auth';
+            ui.syncErrorDetail = errJson?.error
+              ? `Servidor Vercel: ${errJson.error}`
+              : `Servidor Vercel: HTTP ${res.status}`;
+          }
         }
       } catch {}
     }
@@ -918,11 +958,10 @@
       if (ok) {
         ui.syncMode = 'cloud';
         ui.syncError = '';
+        ui.syncErrorDetail = '';
         updateSyncBadge();
         renderAll();
-        setInterval(() => {
-          if (!document.hidden) void pullCloudGist(false);
-        }, 12000);
+        startCloudPolling(12000);
         return;
       }
       // Keep cloud mode active with local cache and keep retrying automatically
@@ -933,9 +972,7 @@
       ui.syncMode = 'cloud';
       updateSyncBadge();
       if (!hasPendingEdits()) renderAll();
-      setInterval(() => {
-        if (!document.hidden) void pullCloudGist(false);
-      }, 15000);
+      startCloudPolling(15000);
       return;
     }
 
@@ -947,6 +984,23 @@
     updateSyncBadge();
     if (!hasPendingEdits()) renderAll();
   }
+
+  window.addEventListener('hashchange', async () => {
+    const nextCreds = loadCloudCreds();
+    if (!nextCreds) return;
+    ui.cloudCreds = nextCreds;
+    persistCloudCredsAll(nextCreds);
+    const ok = await pullCloudGist(true, true);
+    if (ok) {
+      ui.syncMode = 'cloud';
+      ui.syncError = '';
+      ui.syncErrorDetail = '';
+      updateSyncBadge();
+      renderAll();
+      startCloudPolling(12000);
+      toast('Sincronizado com o Drakars!');
+    }
+  });
 
   function startLocalSse() {
     if (!localToken || typeof EventSource === 'undefined') return;
@@ -984,8 +1038,9 @@
         headers: ghHeaders(ui.cloudCreds.token),
       });
       if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
           ui.syncError = 'auth';
+          ui.syncErrorDetail = `GitHub ${res.status}`;
           updateSyncBadge();
         }
         return false;
@@ -998,6 +1053,7 @@
       }
       const parsed = JSON.parse(content);
       ui.syncError = '';
+      ui.syncErrorDetail = '';
       appState = normalizeState(parsed);
       try { localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(appState)); } catch {}
       if (!forceRender) renderAll();
@@ -1748,8 +1804,25 @@
           .join('')
       : `<div style="padding:12px 0;color:var(--muted);font-size:12.5px">Sem vencimentos ou eventos neste mês.</div>`;
 
+    const syncAlertHtml =
+      ui.syncError === 'auth' || ui.syncMode === 'offline'
+        ? `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #F59E0B;background:#FFFBEB">
+            <div style="font-size:12.5px;color:#78350F;line-height:1.45">
+              <strong>${
+                ui.syncError === 'auth'
+                  ? 'Sincronização com o Gist bloqueada ou token expirado.'
+                  : 'Navegador ainda não pareado com o Gist do Drakars.'
+              }</strong>
+              ${ui.syncErrorDetail ? `<span>(${esc(ui.syncErrorDetail)})</span> ` : ''}
+              Abra pelo botão <strong>Abrir Nós no Azul</strong> no Drakars ou cole o link do Drakars em Configurações.
+            </div>
+            <button type="button" class="btn-primary" style="padding:7px 14px;font-size:12px" data-nav="settings">Conectar Nuvem →</button>
+          </div>`
+        : '';
+
     return `
       <div class="view-enter" style="display:flex;flex-direction:column;gap:18px">
+        ${syncAlertHtml}
         ${appState.bankAccounts.some((account) => account.initialBalancePending) ? '<div class="card" style="color:var(--muted)">Há saldos não informados. Os totais do painel são parciais até que sejam preenchidos.</div>' : ''}
         <!-- Row 1: 3 Hero Wallets -->
         <div class="hero-wallets-grid">
@@ -2452,11 +2525,15 @@
           <div class="card-title">${icoBadge('cloud')}<span>App do Casal, Nuvem &amp; 2 Toques Atrás</span></div>
           <p style="font-size:13px;color:var(--muted);line-height:1.5">
             Modo atual: <strong>${esc(
-              ui.syncMode === 'local'
-                ? 'Conectado ao PC'
-                : ui.syncMode === 'cloud'
-                  ? 'Conectado à Nuvem do Casal'
-                  : 'Navegador Local'
+              ui.syncError === 'auth'
+                ? `Token expirado / erro de nuvem (${ui.syncErrorDetail || 'reconecte'})`
+                : ui.syncMode === 'local'
+                  ? 'Conectado ao PC'
+                  : ui.syncMode === 'server'
+                    ? 'Conectado ao Servidor (Vercel)'
+                    : ui.syncMode === 'cloud'
+                      ? 'Conectado à Nuvem do Casal'
+                      : 'Navegador Local (não pareado)'
             )}</strong>
           </p>
           ${
@@ -2489,7 +2566,12 @@
               : ''
           }
           <div style="border-top:1px dashed var(--border);padding-top:12px">
-            <label class="field-label">Conectar manualmente via GitHub Gist (opcional)</label>
+            <label class="field-label">Colar Link Completo do Drakars (conecta com 1 clique)</label>
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input id="cfgFullLinkInp" class="input" placeholder="https://nos-no-azul-ecru.vercel.app/#gist=...&token=..." />
+              <button type="button" class="btn-primary" data-action="paste-cloud-link">Conectar</button>
+            </div>
+            <label class="field-label">Ou conectar manualmente via GitHub Gist</label>
             <input id="cfgGistInp" class="input" style="margin-bottom:8px" placeholder="Gist ID" value="${esc(
               ui.cloudCreds?.gistId || ''
             )}" />
@@ -3019,17 +3101,55 @@
         await navigator.clipboard.writeText(box.value);
         toast('Link 2 Toques Atrás copiado!');
       }
+    } else if (act === 'paste-cloud-link') {
+      const rawUrl = document.getElementById('cfgFullLinkInp')?.value?.trim() || '';
+      if (!rawUrl) return toast('Cole o link gerado pelo Drakars.');
+      let gistId = '';
+      let token = '';
+      try {
+        const hashIdx = rawUrl.indexOf('#');
+        const qIdx = rawUrl.indexOf('?');
+        const part = hashIdx >= 0 ? rawUrl.slice(hashIdx + 1) : qIdx >= 0 ? rawUrl.slice(qIdx + 1) : rawUrl;
+        const params = new URLSearchParams(part);
+        gistId = (params.get('gist') || '').trim();
+        token = (params.get('token') || '').trim();
+      } catch {}
+      if (!gistId || !token) return toast('Link inválido: faltando #gist= e &token=.');
+      ui.cloudCreds = { gistId, token };
+      persistCloudCredsAll(ui.cloudCreds);
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(gistId)}&token=${encodeURIComponent(token)}`);
+      } catch {}
+      const ok = await pullCloudGist(true, true);
+      if (ok) {
+        viewDraftDirty = false;
+        ui.syncMode = 'cloud';
+        ui.syncError = '';
+        ui.syncErrorDetail = '';
+        updateSyncBadge();
+        startCloudPolling(12000);
+        renderAll();
+        toast('Conectado ao Gist na nuvem!');
+      } else {
+        toast('Não foi possível ler esse Gist. Verifique o link/token.');
+      }
     } else if (act === 'connect-cloud') {
       const gistId = document.getElementById('cfgGistInp')?.value?.trim() || '';
       const token = document.getElementById('cfgTokInp')?.value?.trim() || '';
       if (!gistId || !token) return toast('Preencha o Gist ID e o Token.');
       ui.cloudCreds = { gistId, token };
-      localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(ui.cloudCreds));
+      persistCloudCredsAll(ui.cloudCreds);
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search + `#gist=${encodeURIComponent(gistId)}&token=${encodeURIComponent(token)}`);
+      } catch {}
       const ok = await pullCloudGist(true, true);
       if (ok) {
         viewDraftDirty = false;
         ui.syncMode = 'cloud';
+        ui.syncError = '';
+        ui.syncErrorDetail = '';
         updateSyncBadge();
+        startCloudPolling(12000);
         renderAll();
         toast('Conectado ao Gist na nuvem!');
       } else {
