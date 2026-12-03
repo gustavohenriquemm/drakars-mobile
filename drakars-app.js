@@ -590,6 +590,7 @@ function setMode(next) {
   renderAll();
 }
 function setSubTab(t) {
+  clearTimeout(hoverTabTimer);
   subTab = t;
   closeDrawer();
   renderAll();
@@ -597,44 +598,41 @@ function setSubTab(t) {
 }
 const drawer = document.getElementById("sidebarDrawer");
 const drawerTrigger = document.getElementById("menuTrigger");
-const drawerEdge = document.getElementById("drawerEdge");
-const pointerMenu = matchMedia("(hover: hover) and (pointer: fine)");
-let drawerCloseTimer;
-function openDrawer(hover = false) {
-  clearTimeout(drawerCloseTimer);
-  if (drawer.classList.contains("open") && hover) return;
-  drawer.classList.toggle("hover-open", hover);
-  document.getElementById("drawerBg").classList.toggle("open", !hover);
+const drawerNav = document.getElementById("drawerNav");
+const desktopMenu = matchMedia("(min-width: 760px) and (hover: hover) and (pointer: fine)");
+let hoverTabTimer;
+let renderedDrawerMarkup = "";
+function openDrawer() {
+  if (desktopMenu.matches) return;
+  document.getElementById("drawerBg").classList.add("open");
   drawer.classList.add("open");
   drawerTrigger.setAttribute("aria-expanded", "true");
 }
 function closeDrawer() {
   document.getElementById("drawerBg").classList.remove("open");
-  drawer.classList.remove("open", "hover-open");
+  drawer.classList.remove("open");
   drawerTrigger.setAttribute("aria-expanded", "false");
 }
-function openDrawerOnPointer() {
-  if (pointerMenu.matches) openDrawer(true);
-}
-function scheduleDrawerClose() {
-  if (!drawer.classList.contains("hover-open")) return;
-  clearTimeout(drawerCloseTimer);
-  drawerCloseTimer = setTimeout(closeDrawer, 240);
-}
-for (const target of [drawerTrigger, drawerEdge]) {
-  target.addEventListener("pointerenter", openDrawerOnPointer);
-  target.addEventListener("pointerleave", scheduleDrawerClose);
-  target.addEventListener("wheel", openDrawerOnPointer, { passive: true });
-}
-drawer.addEventListener("pointerenter", () => clearTimeout(drawerCloseTimer));
-drawer.addEventListener("pointerleave", scheduleDrawerClose);
+desktopMenu.addEventListener("change", closeDrawer);
+drawerNav.addEventListener("pointerover", (event) => {
+  if (!desktopMenu.matches || event.pointerType !== "mouse") return;
+  const item = event.target.closest("button[data-tab]");
+  if (!item || item.contains(event.relatedTarget)) return;
+  clearTimeout(hoverTabTimer);
+  if (item.dataset.tab !== subTab) {
+    hoverTabTimer = setTimeout(() => setSubTab(item.dataset.tab), 130);
+  }
+});
+drawerNav.addEventListener("pointerout", (event) => {
+  const item = event.target.closest("button[data-tab]");
+  if (item && !item.contains(event.relatedTarget)) clearTimeout(hoverTabTimer);
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && drawer.classList.contains("open")) {
     closeDrawer();
     drawerTrigger.focus();
   }
-});
-function selectScene(id) {
+});function selectScene(id) {
   currentScene = id;
   localStorage.setItem(SCENE_KEY, id);
   const found = SCENES_HP.find((s) => s.id === id);
@@ -1166,11 +1164,16 @@ function renderHeaderAndNav() {
       ${icon(it.id)}<span>${it.lbl}</span>${it.badge !== undefined ? `<span class="tstrip-badge">${esc(it.badge)}</span>` : ""}
     </button>`).join("");
 
-  document.getElementById("drawerNav").innerHTML = modTabs.map((it) => `
-    <button type="button" class="dnav-item ${subTab === it.id ? "act" : ""}" onclick="setSubTab('${it.id}')">
+  const drawerMarkup = modTabs.map((it) => `
+    <button type="button" class="dnav-item ${subTab === it.id ? "act" : ""}" data-tab="${it.id}" aria-current="${subTab === it.id ? "page" : "false"}" onclick="setSubTab('${it.id}')">
       <span>${icon(it.id)} ${it.lbl}</span>
       ${it.badge !== undefined ? `<span class="dnav-badge">${esc(it.badge)}</span>` : ""}
     </button>`).join("");
+
+  if (renderedDrawerMarkup !== drawerMarkup) {
+    drawerNav.innerHTML = drawerMarkup;
+    renderedDrawerMarkup = drawerMarkup;
+  }
 
   document.getElementById("bottomNav").innerHTML = getBottomTabsForMode(mode)
     .map(([id, lbl]) => `<button class="bnav-btn ${subTab === id ? "act" : ""}" onclick="setSubTab('${id}')">${icon(id)}<span>${lbl}</span></button>`)
