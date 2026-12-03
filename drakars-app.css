@@ -23,11 +23,11 @@
   --header-muted:#385b4c;
 }
 :root[data-workspace="home"]{
-  --canvas-light:#f7dfd5;--bg:#efd1dc;--canvas-shade:#e4bfd5;
-  --sidebar:#f5e2e8;--card:#f8e6ed;--card2:#f0d6e2;--line:#dcb6c8;
-  --ink:#422b38;--muted:#684658;--accent-soft:#eac0d2;--accent-line:#cd91ad;
-  --accent-ink:#672e4e;--green:#e1aeca;--header:#eac8db;--header-light:#f6e2dd;
-  --header-text:#48283a;--header-muted:#674356;
+  --canvas-light:#f8e5d5;--bg:#f2d6c8;--canvas-shade:#edc4b6;
+  --sidebar:#f6dfd5;--card:#faeae1;--card2:#f2d8cb;--line:#dfb7a8;
+  --ink:#4b3028;--muted:#6b4a40;--accent-soft:#efc6b7;--accent-line:#d49e8b;
+  --accent-ink:#843e31;--green:#dfab99;--header:#edc8ba;--header-light:#f8e3d0;
+  --header-text:#4b3028;--header-muted:#654437;
 }
 :root[data-workspace="dev"]{
   --canvas-light:#e1e2f9;--bg:#d1e0f2;--canvas-shade:#b9d9e7;

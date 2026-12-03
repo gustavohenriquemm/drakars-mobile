@@ -589,18 +589,16 @@ function setMode(next) {
   if (!nav.some((n) => n.id === subTab)) subTab = "home";
   renderAll();
 }
-function setSubTab(t) {
-  clearTimeout(hoverTabTimer);
+function setSubTab(t, scrollBehavior = "smooth") {
   subTab = t;
   closeDrawer();
   renderAll();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: scrollBehavior });
 }
 const drawer = document.getElementById("sidebarDrawer");
 const drawerTrigger = document.getElementById("menuTrigger");
 const drawerNav = document.getElementById("drawerNav");
 const desktopMenu = matchMedia("(min-width: 760px) and (hover: hover) and (pointer: fine)");
-let hoverTabTimer;
 let renderedDrawerMarkup = "";
 function openDrawer() {
   if (desktopMenu.matches) return;
@@ -618,14 +616,7 @@ drawerNav.addEventListener("pointerover", (event) => {
   if (!desktopMenu.matches || event.pointerType !== "mouse") return;
   const item = event.target.closest("button[data-tab]");
   if (!item || item.contains(event.relatedTarget)) return;
-  clearTimeout(hoverTabTimer);
-  if (item.dataset.tab !== subTab) {
-    hoverTabTimer = setTimeout(() => setSubTab(item.dataset.tab), 130);
-  }
-});
-drawerNav.addEventListener("pointerout", (event) => {
-  const item = event.target.closest("button[data-tab]");
-  if (item && !item.contains(event.relatedTarget)) clearTimeout(hoverTabTimer);
+  if (item.dataset.tab !== subTab) setSubTab(item.dataset.tab, "instant");
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && drawer.classList.contains("open")) {
@@ -1165,7 +1156,7 @@ function renderHeaderAndNav() {
     </button>`).join("");
 
   const drawerMarkup = modTabs.map((it) => `
-    <button type="button" class="dnav-item ${subTab === it.id ? "act" : ""}" data-tab="${it.id}" aria-current="${subTab === it.id ? "page" : "false"}" onclick="setSubTab('${it.id}')">
+    <button type="button" class="dnav-item" data-tab="${it.id}" onclick="setSubTab('${it.id}')">
       <span>${icon(it.id)} ${it.lbl}</span>
       ${it.badge !== undefined ? `<span class="dnav-badge">${esc(it.badge)}</span>` : ""}
     </button>`).join("");
@@ -1173,6 +1164,12 @@ function renderHeaderAndNav() {
   if (renderedDrawerMarkup !== drawerMarkup) {
     drawerNav.innerHTML = drawerMarkup;
     renderedDrawerMarkup = drawerMarkup;
+  }
+
+  for (const item of drawerNav.querySelectorAll("button[data-tab]")) {
+    const active = item.dataset.tab === subTab;
+    item.classList.toggle("act", active);
+    item.setAttribute("aria-current", active ? "page" : "false");
   }
 
   document.getElementById("bottomNav").innerHTML = getBottomTabsForMode(mode)
